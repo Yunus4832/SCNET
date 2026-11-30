@@ -410,9 +410,14 @@ internal sealed class TerrainMeshBuilder(
 
                         var data = Terrain.ExtractData(value);
                         var intensity = LightbulbBlock.GetLightIntensity(data);
-                        if (intensity > 0) { (emissions ??= [])[pos] = intensity; }
+                        if (intensity > 0)
+                        {
+                            (emissions ??= [])[pos] = intensity;
+                            emissiveMaterial =
+                                (((31 * emissiveMaterial + i + 1) * 31 + (startIndex & 255)) * 31 + j + 1) * 31 +
+                                intensity;
+                        }
 
-                        emissiveMaterial = 31 * emissiveMaterial + intensity;
                         value = Terrain.ReplaceData(value, LightbulbBlock.SetLightIntensity(data, 0));
                     }
 

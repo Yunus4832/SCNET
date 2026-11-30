@@ -195,9 +195,11 @@ public sealed class TerrainReplicaLightingTest
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void MergedIncomingBatchCannotReplaceTheLightingBeingPreparedForDisplay(bool expires)
+    [InlineData("complete")]
+    [InlineData("expire")]
+    [InlineData("cancel")]
+    [InlineData("discard")]
+    public void MergedIncomingBatchWaitsUntilThePresentationWindowEnds(string action)
     {
         using var terrain = new Terrain();
         var a = Prepare(terrain, 1);
@@ -259,18 +261,28 @@ public sealed class TerrainReplicaLightingTest
         Assert.False(inbox.CanPresent(merged, inbox.CapturePresentationSources(merged)));
         Assert.Equal(1, inbox.GetAppearanceLimit(c));
         Assert.Empty(inbox.Drain());
+        Assert.True(inbox.HasHeldAppearance(c));
 
-        if (expires) { clock.Advance(TimeSpan.FromMilliseconds(501)); }
-        else { inbox.CompletePresentation(groups); }
+        switch (action)
+        {
+            case "expire": clock.Advance(TimeSpan.FromMilliseconds(501)); break;
+            case "cancel": inbox.CancelHeldAppearance(c); break;
+            case "discard": inbox.Discard(third); break;
+            case "complete": inbox.CompletePresentation(groups); break;
+        }
+
+        Assert.False(inbox.HasHeldAppearance(c));
 
         visibleBatches = [merged];
         inbox.SelectPresentationBatches(visibleBatches);
         Assert.Same(merged, Assert.Single(visibleBatches));
         Assert.False(original.IsPending);
         Assert.True(merged.IsPending);
-        Assert.Equal(2, inbox.GetAppearanceLimit(c));
+        if (action == "discard") { Assert.Null(inbox.GetAppearanceLimit(c)); }
+        else { Assert.Equal(2, inbox.GetAppearanceLimit(c)); }
+
         c.NetworkContentVersion = 2;
-        Assert.Equal(2, inbox.Drain().Count);
+        Assert.Equal(action == "discard" ? 1 : 2, inbox.Drain().Count);
         Assert.True(inbox.CanPresent(merged, inbox.CapturePresentationSources(merged)));
     }
 

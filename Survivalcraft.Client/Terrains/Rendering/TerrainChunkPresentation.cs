@@ -34,11 +34,7 @@ public sealed class TerrainChunkPresentation : IDisposable
 
     private long _uploadedTopologyRevision;
 
-    public bool HasGeometry => _geometry is not null;
-
-    private TerrainChunkGeometry? _geometry;
-
-    public TerrainChunkGeometry Geometry => _geometry ??= new TerrainChunkGeometry();
+    public TerrainChunkGeometry Geometry { get; } = new();
 
     public bool GeometryUploaded;
 
@@ -87,25 +83,31 @@ public sealed class TerrainChunkPresentation : IDisposable
     internal void SetSliceEmissions(int slice, Dictionary<Point3, int>? emissions) =>
         _sliceEmissions[slice] = emissions;
 
-    private int _interactiveSlices;
+    private volatile int _interactiveSlices;
 
     private bool _reusedInteractiveSlices;
 
-    private bool _allowDisplayedLight;
+    private volatile bool _allowDisplayedLight;
 
     internal void MarkInteractiveCell(int y)
     {
-        _allowDisplayedLight = true;
-        for (var slice = Math.Max(0, (y - 1) / 16); slice <= Math.Min(15, (y + 1) / 16); slice++)
+        lock (Geometry)
         {
-            _interactiveSlices |= 1 << slice;
+            _allowDisplayedLight = true;
+            for (var slice = Math.Max(0, (y - 1) / 16); slice <= Math.Min(15, (y + 1) / 16); slice++)
+            {
+                _interactiveSlices |= 1 << slice;
+            }
         }
     }
 
     internal void MarkInteractiveSnapshot()
     {
-        _allowDisplayedLight = false;
-        _interactiveSlices = 0xFFFF;
+        lock (Geometry)
+        {
+            _allowDisplayedLight = false;
+            _interactiveSlices = 0xFFFF;
+        }
     }
 
     internal bool TryReuseInteractiveSlice(int slice)
@@ -125,11 +127,16 @@ public sealed class TerrainChunkPresentation : IDisposable
 
     internal bool FinishInteractiveUpload()
     {
-        var reused = _reusedInteractiveSlices || Volatile.Read(ref _uploadedMesh) is { AllowPendingLighting: true };
-        _reusedInteractiveSlices = false;
-        _interactiveSlices = 0;
-        return reused;
+        lock (Geometry)
+        {
+            var reused = _reusedInteractiveSlices || Volatile.Read(ref _uploadedMesh) is { AllowPendingLighting: true };
+            _reusedInteractiveSlices = false;
+            _interactiveSlices = 0;
+            return reused;
+        }
     }
+
+    internal TerrainLightSnapshot? GetDisplayedLight() => Volatile.Read(ref _uploadedMesh)?.DisplayLights?[4];
 
     public long UploadedContentVersion => Volatile.Read(ref _uploadedMesh)?.ContentVersion ?? 0;
 
@@ -171,16 +178,6 @@ public sealed class TerrainChunkPresentation : IDisposable
     {
         var uploaded = Volatile.Read(ref _uploadedMesh);
         return uploaded != null && Matches(chunk, uploaded);
-    }
-
-    /// <summary>上传网格已使用与当前区块相符的光照，可供掉落物取样。</summary>
-    internal bool HasCurrentUploadedLighting(TerrainChunk chunk)
-    {
-        var uploaded = Volatile.Read(ref _uploadedMesh);
-        return uploaded is { AllowPendingLighting: false } &&
-               chunk.HasCurrentLight &&
-               !NeedsGroupedLighting(chunk) &&
-               Matches(chunk, uploaded);
     }
 
     /// <summary>实际 GPU 上传成功后，在持有几何锁时调用。</summary>
@@ -304,7 +301,7 @@ public sealed class TerrainChunkPresentation : IDisposable
         return NewGeometryData &&
                HasCurrentGeometry(chunk) &&
                (chunk.HasCurrentLight ||
-                _completedMesh is { AllowPendingLighting: true } && CanUsePublishedLighting(chunk));
+                Volatile.Read(ref _completedMesh) is { AllowPendingLighting: true } && CanUsePublishedLighting(chunk));
     }
 
     internal bool CanPreviewDisplayedLight(TerrainChunk chunk) =>
@@ -314,7 +311,7 @@ public sealed class TerrainChunkPresentation : IDisposable
     {
         if (!_allowDisplayedLight ||
             _interactiveSlices == 0 ||
-            _uploadedMesh is not { DisplayLights: not null } uploaded ||
+            Volatile.Read(ref _uploadedMesh) is not { DisplayLights: not null } uploaded ||
             uploaded.Generation != chunk.AllocationGeneration) { return false; }
 
         for (var dx = -1; dx <= 1; dx++)
@@ -334,17 +331,45 @@ public sealed class TerrainChunkPresentation : IDisposable
     {
         if (!_allowDisplayedLight) { return; }
 
-        _allowDisplayedLight = false;
-        RequestMeshRebuild();
+        lock (Geometry)
+        {
+            if (!_allowDisplayedLight) { return; }
+
+            _allowDisplayedLight = false;
+            RequestMeshRebuild();
+        }
     }
 
-    internal bool HasDisplayedLightPreview => _completedMesh is { UsesDisplayedLight: true };
+    internal bool HasDisplayedLightPreview => Volatile.Read(ref _completedMesh) is { UsesDisplayedLight: true };
 
     private bool HasMatchingDisplayedMaterials()
     {
         for (var i = 0; i < generatedSliceInputs.Length; i++)
         {
-            if (generatedSliceInputs[i].EmissiveMaterial != _uploadedSliceInputs[i].EmissiveMaterial) { return false; }
+            if (generatedSliceInputs[i].EmissiveMaterial == _uploadedSliceInputs[i].EmissiveMaterial) { continue; }
+
+            if (generatedSliceInputs[i].Geometry == _uploadedSliceInputs[i].Geometry ||
+                !IsRemovedDisplayedEmission(_sliceEmissions[i], _uploadedEmissions[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsRemovedDisplayedEmission(
+        Dictionary<Point3, int>? current,
+        Dictionary<Point3, int>? uploaded
+    )
+    {
+        if (uploaded is not { Count: > 0 } || (current?.Count ?? 0) >= uploaded.Count) { return false; }
+
+        if (current == null) { return true; }
+
+        foreach (var (position, intensity) in current)
+        {
+            if (!uploaded.TryGetValue(position, out var previous) || previous != intensity) { return false; }
         }
 
         return true;
@@ -528,7 +553,9 @@ public sealed class TerrainChunkPresentation : IDisposable
     /// <summary>调用时须持有所属地形的访问锁。</summary>
     public TerrainMeshState PrepareMeshUpdate(TerrainChunk chunk, bool allowPendingLighting = false)
     {
-        var displayed = allowPendingLighting && CanPreviewDisplayedLight(chunk) ? _uploadedMesh?.DisplayLights : null;
+        var displayed = allowPendingLighting && CanPreviewDisplayedLight(chunk)
+            ? Volatile.Read(ref _uploadedMesh)?.DisplayLights
+            : null;
         if (_activeMesh is null ||
             !Matches(chunk, _activeMesh) ||
             displayed != null && !_activeMesh.UsesDisplayedLight)
@@ -542,6 +569,8 @@ public sealed class TerrainChunkPresentation : IDisposable
                 SameNeighborGeometry(previous.Neighbors, _activeMesh.Neighbors))
             {
                 _reuseCompletedGeometry = WorkerMeshState == TerrainMeshState.Ready &&
+                                          !previous.UsesDisplayedLight &&
+                                          !_activeMesh.UsesDisplayedLight &&
                                           previous.SeasonTemperature == _activeMesh.SeasonTemperature &&
                                           previous.SeasonHumidity == _activeMesh.SeasonHumidity &&
                                           SameNeighborGeometry(
@@ -696,6 +725,8 @@ public sealed class TerrainChunkPresentation : IDisposable
         _maintenanceWait = null;
         _interactiveSlices = 0;
         _reusedInteractiveSlices = false;
+        _allowDisplayedLight = false;
+        HiddenBlockModels?.Clear();
         Array.Clear(_uploadedSliceInputs);
         Array.Clear(_sliceEmissions);
         Array.Clear(_uploadedEmissions);

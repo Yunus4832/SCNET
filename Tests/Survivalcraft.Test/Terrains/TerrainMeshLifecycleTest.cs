@@ -1,5 +1,9 @@
 using Engine.Core.Mathematics;
+using Engine.Graphics;
 
+using Game.Blocks;
+using Game.Blocks.Presentation;
+using Game.Components;
 using Game.Terrains;
 using Game.Terrains.Lighting;
 using Game.Terrains.Rendering;
@@ -24,28 +28,27 @@ public sealed class TerrainMeshLifecycleTest
     }
 
     [Fact]
-    public void PickableLightingWaitsForAuthoritativeMeshUpload()
+    public void DisplayedLightStaysAvailableUntilTheNextUpload()
     {
         using var terrain = new Terrain();
         using var mesh = new TerrainChunkPresentation();
         var chunk = terrain.AllocateChunk(0, 0);
+        TerrainMeshTestData.PrepareLighting(chunk);
+        var displayed = new TerrainLightSnapshot(new TerrainLightChannels(0, 15));
+        Assert.True(terrain.Lighting.TryPublish(chunk, terrain.Lighting.CaptureInput(chunk), displayed));
         TerrainMeshTestData.Complete(chunk, mesh);
-        Assert.False(mesh.HasCurrentUploadedLighting(chunk));
+        Assert.Null(mesh.GetDisplayedLight());
         mesh.MarkUploaded();
-        Assert.True(mesh.HasCurrentUploadedLighting(chunk));
+        Assert.Same(displayed, mesh.GetDisplayedLight());
 
-        mesh.RequestMeshRebuild();
-        mesh.PrepareMeshUpdate(chunk, true);
-        TerrainMeshTestData.CompleteSlices(mesh);
-        Assert.True(mesh.CompleteMeshBuild(chunk));
-        mesh.MarkUploaded();
-        Assert.False(mesh.HasCurrentUploadedLighting(chunk));
-
+        var next = new TerrainLightSnapshot(default);
+        Assert.True(terrain.Lighting.TryPublish(chunk, terrain.Lighting.CaptureInput(chunk), next));
+        mesh.lightingCohortPending = true;
         mesh.RequestMeshRebuild();
         TerrainMeshTestData.Complete(chunk, mesh);
-        Assert.False(mesh.HasCurrentUploadedLighting(chunk));
+        Assert.Same(displayed, mesh.GetDisplayedLight());
         mesh.MarkUploaded();
-        Assert.True(mesh.HasCurrentUploadedLighting(chunk));
+        Assert.Same(next, mesh.GetDisplayedLight());
     }
 
     [Fact]
@@ -130,6 +133,75 @@ public sealed class TerrainMeshLifecycleTest
         TerrainMeshTestData.CompleteSlices(mesh);
         Assert.True(mesh.CompleteMeshBuild(chunk));
         Assert.False(mesh.HasDisplayedLightPreview);
+    }
+
+    [Fact]
+    public void DisplayedLightPreviewDoesNotReuseNonPreviewCompletedGeometry()
+    {
+        using var terrain = new Terrain();
+        using var mesh = new TerrainChunkPresentation();
+        var chunk = terrain.AllocateChunk(0, 0);
+        TerrainMeshTestData.PrepareLighting(chunk);
+        var reads = new TerrainMeshLightReads();
+        reads.Add(default, 0, false);
+
+        mesh.PrepareMeshUpdate(chunk);
+        for (var slice = 0; slice < TerrainChunk.SlicesCount; slice++)
+        {
+            mesh.MarkSliceLightReads(slice, in reads);
+            mesh.CompleteSliceGeometryUpdate(slice, new TerrainSliceInputs(slice + 1, 0, slice == 4 ? 15 : 0));
+            mesh.CompleteMeshSlice();
+        }
+
+        Assert.True(mesh.CompleteMeshBuild(chunk));
+        mesh.MarkUploaded();
+
+        chunk.NetworkContentVersion++;
+        mesh.PrepareMeshUpdate(chunk);
+        for (var slice = 0; slice < TerrainChunk.SlicesCount; slice++)
+        {
+            mesh.MarkSliceLightReads(slice, in reads);
+            mesh.CompleteSliceGeometryUpdate(slice, new TerrainSliceInputs(slice + 1, 0, 0));
+            mesh.CompleteMeshSlice();
+        }
+
+        Assert.True(mesh.CompleteMeshBuild(chunk));
+        mesh.MarkInteractiveCell(65);
+        mesh.PrepareMeshUpdate(chunk, true);
+        Assert.False(mesh.TryReuseSliceGeometry(4, out _));
+    }
+
+    [Fact]
+    public void DisposingPresentationClearsDisplayedLightAndHiddenBlockModels()
+    {
+        using var terrain = new Terrain();
+        using var mesh = new TerrainChunkPresentation();
+        var chunk = terrain.AllocateChunk(0, 0);
+        TerrainMeshTestData.Complete(chunk, mesh);
+        mesh.MarkUploaded();
+        mesh.MarkInteractiveCell(65);
+        mesh.SetBlockModelHidden(123, true);
+        Assert.True(mesh.CanRetainDisplayedLight(chunk));
+
+        mesh.Dispose();
+        Assert.Empty(mesh.HiddenBlockModels!);
+        Assert.False(mesh.CanRetainDisplayedLight(chunk));
+    }
+
+    [Fact]
+    public void DiggingCrackTransformClearsEmissiveMaterial()
+    {
+        var presentation = new LightbulbBlockPresentation(new LightbulbBlock(), null!);
+        var vertex = new TerrainVertex
+        {
+            Color = Color.White,
+            Tx = 100,
+            Ty = 200,
+            emissiveMaterial = new Color(255, 255, 230)
+        };
+        var transformed = ComponentDiggingCracks.TransformDiggingCrackVertex(presentation, vertex);
+        Assert.Equal(default, transformed.emissiveMaterial);
+        Assert.Equal(128, transformed.Color.A);
     }
 
     [Fact]

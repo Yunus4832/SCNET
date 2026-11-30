@@ -3,6 +3,8 @@ using Engine.Graphics;
 using EntitySystem.Core;
 using EntitySystem.TemplatesDatabase;
 
+using Game.Blocks.Presentation;
+
 namespace Game.Components;
 
 public class ComponentDiggingCracks : Component, IDrawable
@@ -96,7 +98,11 @@ public class ComponentDiggingCracks : Component, IDrawable
             );
             _point = point;
             _value = cellValue;
-            TerrainRenderer.CompileDrawSubsets(_drawItem, _buffers, block.SetDiggingCrackingTextureTransform);
+            TerrainRenderer.CompileDrawSubsets(
+                _drawItem,
+                _buffers,
+                vertex => TransformDiggingCrackVertex(block, vertex)
+            );
         }
 
         var viewPosition = camera.ViewPosition;
@@ -140,6 +146,13 @@ public class ComponentDiggingCracks : Component, IDrawable
         {
             // ignored
         }
+    }
+
+    internal static TerrainVertex TransformDiggingCrackVertex(BlockPresentation block, TerrainVertex vertex)
+    {
+        vertex = block.SetDiggingCrackingTextureTransform(vertex);
+        vertex.emissiveMaterial = default;
+        return vertex;
     }
 
     private void DisposeBuffers()

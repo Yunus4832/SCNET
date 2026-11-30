@@ -286,6 +286,77 @@ public sealed class TerrainMeshColumnBudgetTest
     }
 
     [Fact]
+    public void DisplayedLightPreviewAllowsRemovingLitBulbAndAddingUnlitBulb()
+    {
+        using var fixture = new Fixture();
+        using var mesh = new TerrainChunkPresentation();
+        var terrain = fixture.Terrain;
+        var chunk = fixture.Chunk;
+        var lamp = fixture.World.Catalog.GetBlock(ResourceId.Parse("game:lightbulb"));
+        var presentation = (LightbulbBlockPresentation)fixture.Presentations.Get(lamp.BlockIndex);
+        var bulb = new BlockMesh();
+        bulb.Vertices.Add(new BlockMeshVertex { Color = Color.White });
+        bulb.Vertices.Add(new BlockMeshVertex { Position = Vector3.UnitX, Color = Color.White });
+        bulb.Vertices.Add(new BlockMeshVertex { Position = Vector3.UnitY, Color = Color.White });
+        bulb.Indices.Add(0);
+        bulb.Indices.Add(1);
+        bulb.Indices.Add(2);
+        presentation.BulbBlockMeshes[4] = bulb;
+        presentation.SidesBlockMeshes[4] = new BlockMesh();
+        var subsystem = fixture.World.Project.FindSubsystem<SubsystemTerrain>(true)!;
+        var electricity = new SubsystemElectricity();
+        fixture.World.Project.InitializeSubsystem(electricity);
+        typeof(SubsystemElectricity).GetProperty(nameof(SubsystemElectricity.SubsystemTerrain))!
+            .SetValue(electricity, subsystem);
+        var generator = new BlockGeometryGenerator(terrain, subsystem, electricity, null!, null!, null!);
+        var mounting = LightbulbBlock.SetMountingFace(0, 4);
+        var litValue = Terrain.MakeBlockValue(lamp.BlockIndex, data: LightbulbBlock.SetLightIntensity(mounting, 15));
+        var unlitValue = Terrain.MakeBlockValue(lamp.BlockIndex, data: LightbulbBlock.SetLightIntensity(mounting, 0));
+        var allocation = terrain.Lighting.CaptureInput(chunk);
+        var light = new TerrainLightSnapshot(new TerrainLightChannels(0, 15));
+        Assert.True(terrain.Lighting.TryPublish(chunk, allocation, light));
+        var builder = new TerrainMeshBuilder(terrain, generator, fixture.Texture);
+        chunk.SetTopHeightFast(8, 8, 2);
+        chunk.SetTopHeightFast(9, 8, 2);
+        chunk.SetCellValueFast(8, 2, 8, litValue);
+        chunk.NetworkContentVersion++;
+
+        mesh.PrepareMeshUpdate(chunk);
+        Assert.True(builder.GenerateSlice(chunk, mesh, 0, TimeSpan.MaxValue));
+        TerrainMeshTestData.CompleteSlices(mesh);
+        Assert.True(mesh.CompleteMeshBuild(chunk));
+        mesh.MarkUploaded();
+
+        mesh.lightingCohortPending = true;
+        chunk.SetCellValueFast(9, 2, 8, unlitValue);
+        chunk.NetworkContentVersion++;
+        mesh.MarkInteractiveCell(2);
+        mesh.RequestMeshRebuild();
+        mesh.PrepareMeshUpdate(chunk, true);
+        Assert.True(builder.GenerateSlice(chunk, mesh, 0, TimeSpan.MaxValue));
+        TerrainMeshTestData.CompleteSlices(mesh);
+        Assert.True(mesh.CompleteMeshBuild(chunk));
+        Assert.True(mesh.HasDisplayedLightPreview);
+        var subset = mesh.Draws[fixture.Texture][0].SubsetAlphaTest;
+        Assert.Equal(6, subset.Vertices.Count);
+        Assert.Equal(3, subset.Vertices.Count(vertex => vertex.emissiveMaterial.A == 255));
+        Assert.Equal(3, subset.Vertices.Count(vertex => vertex.emissiveMaterial.A == 0));
+        mesh.MarkUploaded();
+
+        chunk.SetGeometryPrediction(TerrainChunk.CalculateCellIndex(8, 2, 8), litValue, 0);
+        mesh.MarkInteractiveCell(2);
+        mesh.RequestMeshRebuild();
+        mesh.PrepareMeshUpdate(chunk, true);
+        Assert.True(builder.GenerateSlice(chunk, mesh, 0, TimeSpan.MaxValue));
+        TerrainMeshTestData.CompleteSlices(mesh);
+        Assert.True(mesh.CompleteMeshBuild(chunk));
+        Assert.True(mesh.HasDisplayedLightPreview);
+        subset = mesh.Draws[fixture.Texture][0].SubsetAlphaTest;
+        Assert.Equal(3, subset.Vertices.Count);
+        Assert.All(subset.Vertices, vertex => Assert.Equal(0, vertex.emissiveMaterial.A));
+    }
+
+    [Fact]
     public void BoundaryMeshJoinsAChangeToTheNeighborSectionItActuallySamples()
     {
         using var fixture = new Fixture();

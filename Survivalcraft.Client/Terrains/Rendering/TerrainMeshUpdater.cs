@@ -143,18 +143,10 @@ public sealed class TerrainMeshUpdater : ITerrainDerivedWork, IDisposable
                     continue;
                 }
 
-                while (NeedsInteractiveMesh(chunk) &&
-                       Stopwatch.GetElapsedTime(started) < TimeSpan.FromMilliseconds(4))
+                var remaining = TimeSpan.FromMilliseconds(4) - Stopwatch.GetElapsedTime(started);
+                if (remaining > TimeSpan.Zero && NeedsInteractiveMesh(chunk))
                 {
-                    var remaining = TimeSpan.FromMilliseconds(4) - Stopwatch.GetElapsedTime(started);
-                    if (remaining <= TimeSpan.Zero) { break; }
-
-                    UpdateChunkMesh(
-                        chunk,
-                        interactive,
-                        remaining,
-                        interactive
-                    );
+                    UpdateChunkMesh(chunk, interactive, remaining, interactive);
                 }
 
                 complete &= !NeedsInteractiveMesh(chunk);

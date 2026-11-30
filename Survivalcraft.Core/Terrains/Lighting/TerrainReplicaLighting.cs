@@ -360,20 +360,22 @@ public sealed class TerrainReplicaLighting(
 
     public bool HasHeldAppearance(TerrainChunk chunk)
     {
-        lock (_gate)
-        {
-            return CurrentWindow()?.Allocations
-                       .Contains(new ChunkAllocationId(chunk.Coords, chunk.AllocationGeneration)) ==
-                   true;
-        }
+        lock (_gate) { return IsHeldAppearanceLocked(chunk); }
     }
 
     public void CancelHeldAppearance(TerrainChunk chunk)
     {
         lock (_gate)
         {
-            if (HasHeldAppearance(chunk)) { EndWindow(); }
+            if (IsHeldAppearanceLocked(chunk)) { EndWindow(); }
         }
+    }
+
+    private bool IsHeldAppearanceLocked(TerrainChunk chunk)
+    {
+        return _entries.TryGetValue(chunk.Coords, out var entry) &&
+               entry.allocation.Generation == chunk.AllocationGeneration &&
+               IsWaitingForPresentation(entry, CurrentWindow());
     }
 
     private PresentationWindow? CurrentWindow()
@@ -494,7 +496,7 @@ public sealed class TerrainReplicaLighting(
         {
             if (_entries.TryGetValue(allocation.Coords, out var entry) && entry.allocation == allocation)
             {
-                if (_window?.Allocations.Contains(allocation) == true) { EndWindow(); }
+                if (IsWaitingForPresentation(entry, CurrentWindow())) { EndWindow(); }
 
                 BindPresentation(entry, null);
                 _entries.Remove(allocation.Coords);

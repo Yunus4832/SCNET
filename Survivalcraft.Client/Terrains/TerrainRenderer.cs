@@ -392,7 +392,8 @@ public class TerrainRenderer : IDisposable
                 _uploadViews.Values.Any(view =>
                     NetworkTerrainPolicy.GetChunkDistanceSquared(chunk.Center, view.Center) <=
                     view.Visibility * view.Visibility &&
-                    view.Frustum.Intersection(chunk.BoundingBox)
+                    (view.Frustum.Intersection(chunk.BoundingBox) ||
+                     _activeLightGroup?.Members.Contains(chunk) == true)
                 ))
             {
                 visible.Add((chunk, mesh));

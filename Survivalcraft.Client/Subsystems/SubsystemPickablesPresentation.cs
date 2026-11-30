@@ -140,10 +140,10 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
     {
         if (_drawLights.TryGetValue(chunk, out var light)) { return light; }
 
-        if (_terrainPresentation.ChunkPresentations.TryGet(chunk, out var mesh) &&
-            mesh.HasCurrentUploadedLighting(chunk))
+        if (_terrainPresentation.ChunkPresentations.TryGet(chunk, out var mesh) && mesh.GeometryUploaded)
         {
-            _subsystemTerrain.Terrain.Lighting.TryGetCurrentSnapshot(chunk, out light);
+            light = mesh.GetDisplayedLight();
+            if (light == null) { _subsystemTerrain.Terrain.Lighting.TryGetPublishedSnapshot(chunk, out light); }
         }
 
         _drawLights.Add(chunk, light);
