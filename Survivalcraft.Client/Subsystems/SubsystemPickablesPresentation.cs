@@ -28,6 +28,8 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
 
     private readonly Dictionary<TerrainChunk, TerrainLightSnapshot?> _drawLights = [];
 
+    private readonly Func<TerrainChunk, TerrainLightSnapshot?> _getDrawLight;
+
     private bool _subscribed;
 
     private bool _disposed;
@@ -42,6 +44,12 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
 
 
     private SubsystemSkyPresentation _subsystemSky = null!;
+
+
+    public SubsystemPickablesPresentation()
+    {
+        _getDrawLight = GetDrawLight;
+    }
 
 
     public int[] DrawOrders => _drawOrders;
@@ -90,11 +98,37 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
                     ))
                 {
                     var f = MathUtils.Max(position.Y - cellY - 0.75f, 0f) / 0.25f;
-                    _lightSamples[pickable] = MathUtils.Lerp(
-                        LightingManager.GetEffectiveLight(light.Get(x & 15, cellY, z & 15), daylight),
-                        LightingManager.GetEffectiveLight(light.Get(x & 15, cellY + 1, z & 15), daylight),
-                        f
+                    var lower = SampleDisplayedCellLight(
+                        _subsystemTerrain.Terrain,
+                        _subsystemTerrain.Catalog,
+                        chunkAtCell,
+                        light,
+                        _getDrawLight,
+                        x,
+                        cellY,
+                        z
                     );
+                    var effectiveLight = LightingManager.GetEffectiveLight(lower, daylight);
+                    if (f > 0f)
+                    {
+                        var upper = SampleDisplayedCellLight(
+                            _subsystemTerrain.Terrain,
+                            _subsystemTerrain.Catalog,
+                            chunkAtCell,
+                            light,
+                            _getDrawLight,
+                            x,
+                            cellY + 1,
+                            z
+                        );
+                        effectiveLight = MathUtils.Lerp(
+                            effectiveLight,
+                            LightingManager.GetEffectiveLight(upper, daylight),
+                            f
+                        );
+                    }
+
+                    _lightSamples[pickable] = effectiveLight;
                 }
             }
 
@@ -148,6 +182,105 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
 
         _drawLights.Add(chunk, light);
         return light;
+    }
+
+    /// <summary>采样掉落物所在单元的展示光照，并在刚挖开实心方块且新光照尚未提交时由邻近透明路径推导回退亮度。</summary>
+    internal static TerrainLightChannels SampleDisplayedCellLight(
+        Terrain terrain,
+        BlockContentCatalog catalog,
+        TerrainChunk chunk,
+        TerrainLightSnapshot light,
+        Func<TerrainChunk, TerrainLightSnapshot?> getDrawLight,
+        int x,
+        int y,
+        int z
+    )
+    {
+        if (y < 0) { return default; }
+
+        if (y >= 256) { return new TerrainLightChannels(15, 0); }
+
+        var sampled = light.Get(x & 15, y, z & 15);
+        if (sampled.Packed != 0) { return sampled; }
+
+        var cellValue = chunk.GetCellValueForGeometry(x & 15, y, z & 15);
+        var block = catalog.Blocks[Terrain.ExtractContents(cellValue)];
+        if (!block.Transparent) { return sampled; }
+
+        var loss = Math.Clamp(block.LightAttenuation + 1, 1, 255);
+        var above = SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y + 1, z);
+        var adjacent = above
+            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y - 1, z))
+            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x + 1, y, z))
+            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x - 1, y, z))
+            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y, z + 1))
+            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y, z - 1));
+        var propagated = adjacent.Attenuate(loss);
+        if (above.Sky == 15)
+        {
+            if (block.LightAttenuation < 15)
+            {
+                propagated = new TerrainLightChannels(
+                    Math.Max(propagated.Sky, 15 - block.LightAttenuation),
+                    propagated.Block
+                );
+            }
+        }
+        else if (above.Packed == 0 && block.LightAttenuation < 15)
+        {
+            var skyAttenuation = block.LightAttenuation;
+            for (var step = 0; step < 8; step++)
+            {
+                var probeY = y + 1 + step;
+                if (probeY >= 256) { break; }
+
+                var probeValue = chunk.GetCellValueForGeometry(x & 15, probeY, z & 15);
+                var probeBlock = catalog.Blocks[Terrain.ExtractContents(probeValue)];
+                if (!probeBlock.Transparent) { break; }
+
+                skyAttenuation += probeBlock.LightAttenuation;
+                if (skyAttenuation >= 15) { break; }
+
+                var nextLight = SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, probeY + 1, z);
+                if (nextLight.Sky == 15)
+                {
+                    propagated = new TerrainLightChannels(
+                        Math.Max(propagated.Sky, 15 - skyAttenuation),
+                        propagated.Block
+                    );
+                    break;
+                }
+
+                if (nextLight.Packed != 0) { break; }
+            }
+        }
+
+        return propagated;
+    }
+
+    private static TerrainLightChannels SampleRawDisplayedLight(
+        Terrain terrain,
+        TerrainChunk chunk,
+        TerrainLightSnapshot light,
+        Func<TerrainChunk, TerrainLightSnapshot?> getDrawLight,
+        int x,
+        int y,
+        int z
+    )
+    {
+        if (y < 0) { return default; }
+
+        if (y >= 256) { return new TerrainLightChannels(15, 0); }
+
+        if ((uint)(x - chunk.Origin.X) < 16u && (uint)(z - chunk.Origin.Y) < 16u)
+        {
+            return light.Get(x & 15, y, z & 15);
+        }
+
+        var neighbor = terrain.GetChunkAtCell(x, z, false);
+        return neighbor is { HasContents: true } && getDrawLight(neighbor) is { } neighborLight
+            ? neighborLight.Get(x & 15, y, z & 15)
+            : default;
     }
 
     internal static bool IsInsidePredictedOpaqueBlock(Terrain terrain, Point3 cell, BlockContentCatalog catalog)
