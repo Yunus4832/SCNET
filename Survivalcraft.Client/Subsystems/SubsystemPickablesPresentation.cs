@@ -98,7 +98,7 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
                     ))
                 {
                     var f = MathUtils.Max(position.Y - cellY - 0.75f, 0f) / 0.25f;
-                    var lower = SampleDisplayedCellLight(
+                    var lower = SamplePickableCellLight(
                         _subsystemTerrain.Terrain,
                         _subsystemTerrain.Catalog,
                         chunkAtCell,
@@ -111,7 +111,7 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
                     var effectiveLight = LightingManager.GetEffectiveLight(lower, daylight);
                     if (f > 0f)
                     {
-                        var upper = SampleDisplayedCellLight(
+                        var upper = SamplePickableCellLight(
                             _subsystemTerrain.Terrain,
                             _subsystemTerrain.Catalog,
                             chunkAtCell,
@@ -184,6 +184,49 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
         return light;
     }
 
+    /// <summary>采样掉落物展示光照，并在掉落物中心落入已确认不透明方块时从邻近透明单元获取亮度。</summary>
+    internal static TerrainLightChannels SamplePickableCellLight(
+        Terrain terrain,
+        BlockContentCatalog catalog,
+        TerrainChunk chunk,
+        TerrainLightSnapshot light,
+        Func<TerrainChunk, TerrainLightSnapshot?> getDrawLight,
+        int x,
+        int y,
+        int z
+    )
+    {
+        var direct = SampleDisplayedCellLight(terrain, catalog, chunk, light, getDrawLight, x, y, z);
+        if (direct.Packed != 0 || (uint)y >= 256u) { return direct; }
+
+        var visual = ReadVisualCellValue(terrain, chunk, x, y, z);
+        if (catalog.Blocks[Terrain.ExtractContents(visual)].Transparent) { return direct; }
+
+        var fallback = default(TerrainLightChannels);
+        for (var face = 0; face < 6; face++)
+        {
+            var offset = CellFace.FaceToPoint3(face);
+            var nx = x + offset.X;
+            var ny = y + offset.Y;
+            var nz = z + offset.Z;
+            if (ny < 0) { continue; }
+
+            if (ny >= 256)
+            {
+                fallback = fallback.Max(new TerrainLightChannels(15, 0));
+                continue;
+            }
+
+            var neighborVisual = ReadVisualCellValue(terrain, chunk, nx, ny, nz);
+            if (catalog.Blocks[Terrain.ExtractContents(neighborVisual)].Transparent)
+            {
+                fallback = fallback.Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, nx, ny, nz));
+            }
+        }
+
+        return fallback;
+    }
+
     /// <summary>采样掉落物所在单元的展示光照，并在刚挖开实心方块且新光照尚未提交时由邻近透明路径推导回退亮度。</summary>
     internal static TerrainLightChannels SampleDisplayedCellLight(
         Terrain terrain,
@@ -214,12 +257,17 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
 
         public int ReadVisualCell(int x, int y, int z)
         {
-            if ((uint)y >= 256) { return 0; }
-
-            return (uint)(x - chunk.Origin.X) < 16u && (uint)(z - chunk.Origin.Y) < 16u
-                ? chunk.GetCellValueForGeometry(x & 15, y, z & 15)
-                : terrain.GetCellValueForGeometry(x, y, z);
+            return ReadVisualCellValue(terrain, chunk, x, y, z);
         }
+    }
+
+    private static int ReadVisualCellValue(Terrain terrain, TerrainChunk chunk, int x, int y, int z)
+    {
+        if ((uint)y >= 256) { return 0; }
+
+        return (uint)(x - chunk.Origin.X) < 16u && (uint)(z - chunk.Origin.Y) < 16u
+            ? chunk.GetCellValueForGeometry(x & 15, y, z & 15)
+            : terrain.GetCellValueForGeometry(x, y, z);
     }
 
     private static TerrainLightChannels SampleRawDisplayedLight(

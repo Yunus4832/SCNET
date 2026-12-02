@@ -344,6 +344,80 @@ public sealed class SubsystemPickablesPresentationTest
         Assert.Equal(new TerrainLightChannels(7, 9), fromSide);
     }
 
+    [Fact]
+    public void PickableInsideOpaqueBlockSamplesAdjacentTransparentDisplayedLight()
+    {
+        using var world = new WorldCatalogScope();
+        world.Catalog.Blocks[0].Transparent = true;
+        world.Catalog.Blocks[3].Transparent = false;
+        using var terrain = new Terrain();
+        var left = terrain.AllocateChunk(0, 0);
+        var right = terrain.AllocateChunk(1, 0);
+        left.HasContents = true;
+        right.HasContents = true;
+        left.SetCellValueFast(14, 64, 4, 3);
+        left.SetCellValueFast(15, 64, 4, 3);
+        right.SetCellValueFast(0, 64, 4, 0);
+        var leftLight = new TerrainLightSnapshot(default);
+        var rightLight = CreateSnapshot((0, 64, 4, new TerrainLightChannels(14, 10)));
+
+        Assert.Equal(
+            default,
+            SubsystemPickablesPresentation.SampleDisplayedCellLight(
+                terrain,
+                world.Catalog,
+                left,
+                leftLight,
+                target => ReferenceEquals(target, right) ? rightLight : leftLight,
+                15,
+                64,
+                4
+            )
+        );
+        var sampled = SubsystemPickablesPresentation.SamplePickableCellLight(
+            terrain,
+            world.Catalog,
+            left,
+            leftLight,
+            target => ReferenceEquals(target, right) ? rightLight : leftLight,
+            15,
+            64,
+            4
+        );
+        Assert.Equal(new TerrainLightChannels(14, 10), sampled);
+    }
+
+    [Fact]
+    public void PickableBuriedInDarkOpaqueNeighborhoodRemainsDark()
+    {
+        using var world = new WorldCatalogScope();
+        world.Catalog.Blocks[0].Transparent = true;
+        world.Catalog.Blocks[3].Transparent = false;
+        using var terrain = new Terrain();
+        var chunk = terrain.AllocateChunk(0, 0);
+        chunk.HasContents = true;
+        chunk.SetCellValueFast(4, 64, 4, 3);
+        chunk.SetCellValueFast(4, 65, 4, 3);
+        chunk.SetCellValueFast(4, 63, 4, 3);
+        chunk.SetCellValueFast(3, 64, 4, 3);
+        chunk.SetCellValueFast(5, 64, 4, 0);
+        chunk.SetCellValueFast(4, 64, 3, 3);
+        chunk.SetCellValueFast(4, 64, 5, 3);
+        var light = CreateSnapshot((6, 64, 4, new TerrainLightChannels(15, 12)));
+
+        var sampled = SubsystemPickablesPresentation.SamplePickableCellLight(
+            terrain,
+            world.Catalog,
+            chunk,
+            light,
+            _ => light,
+            4,
+            64,
+            4
+        );
+        Assert.Equal(default, sampled);
+    }
+
     private static TerrainLightSnapshot CreateSnapshot(params (int X, int Y, int Z, TerrainLightChannels Light)[] cells)
     {
         var values = new byte[65536];
