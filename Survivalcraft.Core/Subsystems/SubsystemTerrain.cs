@@ -620,6 +620,27 @@ public class SubsystemTerrain : Subsystem, IUpdateable
         }
     }
 
+    private void ApplyReplicaCellDelta(TerrainCellDelta delta)
+    {
+        ChangeCellNet(delta.Cell.X, delta.Cell.Y, delta.Cell.Z, delta.Value);
+        WorkExecutor.EnterMain();
+        try
+        {
+            var chunk = Terrain.GetChunkAtCell(delta.Cell.X, delta.Cell.Z, false);
+            if (chunk is not { HasContents: true }) { return; }
+
+            Volatile.Write(ref chunk.NetworkContentVersion, delta.ResultContentVersion);
+            if (!Terrain.Lighting.TryGetCurrentSnapshot(chunk, out _))
+            {
+                if (chunk.HasCurrentLight) { chunk.DerivedRevisions.InvalidateLight(); }
+
+                ReplicaLighting?.Requeue(chunk);
+                Computations.Request(chunk);
+            }
+        }
+        finally { WorkExecutor.LeaveMain(); }
+    }
+
     public void ChangeCell(
         int x,
         int y,
@@ -960,12 +981,7 @@ public class SubsystemTerrain : Subsystem, IUpdateable
         {
             ClientTerrainDeltas = new ClientTerrainDeltaCoordinator(
                 Terrain,
-                delta => ChangeCellNet(
-                    delta.Cell.X,
-                    delta.Cell.Y,
-                    delta.Cell.Z,
-                    delta.Value
-                ),
+                ApplyReplicaCellDelta,
                 LimitLightAppearance
             );
             ClientContentPump = new ClientTerrainContentPump(

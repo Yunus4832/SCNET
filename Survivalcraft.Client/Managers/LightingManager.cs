@@ -1,8 +1,17 @@
 using Engine.Graphics;
 
+using Game.Modding.Blocks;
 using Game.Terrains.Lighting;
 
 namespace Game.Managers;
+
+/// <summary>向局部回退亮度解析提供原始光照与视觉方块采样。</summary>
+internal interface IDisplayedLightSource
+{
+    TerrainLightChannels ReadRawLight(int x, int y, int z);
+
+    int ReadVisualCell(int x, int y, int z);
+}
 
 public static class LightingManager
 {
@@ -158,6 +167,91 @@ public static class LightingManager
         var x15 = MathUtils.Lerp(x11, x13, f2);
         var interpolatedLight = MathUtils.Lerp(x14, x15, f3);
         return GetBrightness(Math.Clamp(interpolatedLight, 0f, 15f));
+    }
+
+    /// <summary>按已显示光照或邻近透明路径解析指定单元的当前亮度。</summary>
+    internal static TerrainLightChannels ResolveDisplayedCellLight<TSource>(
+        ref TSource source,
+        BlockContentCatalog catalog,
+        int x,
+        int y,
+        int z
+    ) where TSource : struct, IDisplayedLightSource
+    {
+        if (y < 0) { return default; }
+
+        if (y >= 256) { return new TerrainLightChannels(15, 0); }
+
+        var sampled = source.ReadRawLight(x, y, z);
+        return sampled.Packed != 0
+            ? sampled
+            : ResolveZeroCellLight(ref source, catalog, x, y, z, source.ReadVisualCell(x, y, z));
+    }
+
+    /// <summary>当单元采样光照为零且几何视觉为透明方块时，按邻近亮度和有限上方天空通道推导回退亮度。</summary>
+    internal static TerrainLightChannels ResolveZeroCellLight<TSource>(
+        ref TSource source,
+        BlockContentCatalog catalog,
+        int x,
+        int y,
+        int z,
+        int cellValue
+    ) where TSource : struct, IDisplayedLightSource
+    {
+        if (y < 0) { return default; }
+
+        if (y >= 256) { return new TerrainLightChannels(15, 0); }
+
+        var block = catalog.Blocks[Terrain.ExtractContents(cellValue)];
+        if (!block.Transparent) { return default; }
+
+        var loss = Math.Clamp(block.LightAttenuation + 1, 1, 255);
+        var above = source.ReadRawLight(x, y + 1, z);
+        var adjacent = above
+            .Max(source.ReadRawLight(x, y - 1, z))
+            .Max(source.ReadRawLight(x + 1, y, z))
+            .Max(source.ReadRawLight(x - 1, y, z))
+            .Max(source.ReadRawLight(x, y, z + 1))
+            .Max(source.ReadRawLight(x, y, z - 1));
+        var propagated = adjacent.Attenuate(loss);
+        if (above.Sky == 15)
+        {
+            if (block.LightAttenuation < 15)
+            {
+                propagated = new TerrainLightChannels(
+                    Math.Max(propagated.Sky, 15 - block.LightAttenuation),
+                    propagated.Block
+                );
+            }
+        }
+        else if (block.LightAttenuation < 15)
+        {
+            var skyAttenuation = block.LightAttenuation;
+            for (var step = 0; step < 8; step++)
+            {
+                var probeY = y + 1 + step;
+                if (probeY >= 256) { break; }
+
+                var probeValue = source.ReadVisualCell(x, probeY, z);
+                var probeBlock = catalog.Blocks[Terrain.ExtractContents(probeValue)];
+                if (!probeBlock.Transparent) { break; }
+
+                skyAttenuation += probeBlock.LightAttenuation;
+                if (skyAttenuation >= 15) { break; }
+
+                var nextLight = source.ReadRawLight(x, probeY + 1, z);
+                if (nextLight.Sky == 15)
+                {
+                    propagated = new TerrainLightChannels(
+                        Math.Max(propagated.Sky, 15 - skyAttenuation),
+                        propagated.Block
+                    );
+                    break;
+                }
+            }
+        }
+
+        return propagated;
     }
 
     private static void CalculateLightingTables()

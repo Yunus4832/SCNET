@@ -43,6 +43,7 @@ public class TerrainChunk : IDisposable
         set
         {
             _cells = value ?? throw new ArgumentNullException(nameof(value));
+            ClearPendingLightColumns();
             InvalidateGeometryHalo();
         }
     }
@@ -112,6 +113,16 @@ public class TerrainChunk : IDisposable
     // Replaced atomically by the main thread; geometry workers only read snapshots.
     private Dictionary<int, (int Expected, int Value)>? _geometryPredictions;
 
+    private long _pendingLightColumns0;
+
+    private long _pendingLightColumns1;
+
+    private long _pendingLightColumns2;
+
+    private long _pendingLightColumns3;
+
+    internal bool HasGeometryPredictions => Volatile.Read(ref _geometryPredictions) != null;
+
     public long NetworkContentRevision
     {
         get => Volatile.Read(ref _networkContentRevision);
@@ -170,6 +181,7 @@ public class TerrainChunk : IDisposable
         Volatile.Write(ref _contentInitialized, false);
         DerivedRevisions.InvalidateHeightsAndLight();
         Volatile.Write(ref _geometryPredictions, null);
+        ClearPendingLightColumns();
         Terrain.Lighting.Release(this);
     }
 
@@ -241,6 +253,52 @@ public class TerrainChunk : IDisposable
     public int GetCellValueForGeometry(int x, int y, int z) =>
         GetCellValueForGeometry(CalculateCellIndex(x, y, z));
 
+    /// <summary>返回本地几何列是否包含尚未收到对应收敛光照的变更。</summary>
+    public bool HasPendingLightColumn(int x, int z)
+    {
+        var bit = ColumnBit(x, z);
+        var mask = 1L << (bit & 63);
+        var word = (bit >> 6) switch
+        {
+            0 => Volatile.Read(ref _pendingLightColumns0),
+            1 => Volatile.Read(ref _pendingLightColumns1),
+            2 => Volatile.Read(ref _pendingLightColumns2),
+            _ => Volatile.Read(ref _pendingLightColumns3)
+        };
+        return (word & mask) != 0;
+    }
+
+    internal void MarkPendingLightColumn(int x, int z)
+    {
+        var bit = ColumnBit(x, z);
+        var mask = 1L << (bit & 63);
+        switch (bit >> 6)
+        {
+            case 0:
+                Interlocked.Or(ref _pendingLightColumns0, mask);
+                break;
+            case 1:
+                Interlocked.Or(ref _pendingLightColumns1, mask);
+                break;
+            case 2:
+                Interlocked.Or(ref _pendingLightColumns2, mask);
+                break;
+            default:
+                Interlocked.Or(ref _pendingLightColumns3, mask);
+                break;
+        }
+    }
+
+    internal void ClearPendingLightColumns()
+    {
+        Volatile.Write(ref _pendingLightColumns0, 0);
+        Volatile.Write(ref _pendingLightColumns1, 0);
+        Volatile.Write(ref _pendingLightColumns2, 0);
+        Volatile.Write(ref _pendingLightColumns3, 0);
+    }
+
+    private static int ColumnBit(int x, int z) => (x & SizeMinusOne) | ((z & SizeMinusOne) << SizeBits);
+
     public void SetGeometryPrediction(int index, int expected, int value)
     {
         var snapshot = _geometryPredictions is { } current
@@ -248,6 +306,7 @@ public class TerrainChunk : IDisposable
             : [];
         snapshot[index] = (Terrain.NormalizeCellValue(expected), value);
         Volatile.Write(ref _geometryPredictions, snapshot);
+        MarkPendingLightColumn((index >> HeightBits) & SizeMinusOne, index >> (HeightBits + SizeBits));
         TrackGeometryCellEdit(index);
     }
 
@@ -281,6 +340,10 @@ public class TerrainChunk : IDisposable
         {
             Interlocked.Increment(ref _networkContentRevision);
             TrackGeometryCellEdit(index);
+            if (HasContents)
+            {
+                MarkPendingLightColumn((index >> HeightBits) & SizeMinusOne, index >> (HeightBits + SizeBits));
+            }
         }
 
         if (_cells != null || value != 0) { Cells[index] = value; }

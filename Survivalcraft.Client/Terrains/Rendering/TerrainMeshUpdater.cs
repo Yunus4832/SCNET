@@ -122,14 +122,16 @@ public sealed class TerrainMeshUpdater : ITerrainDerivedWork, IDisposable
             return;
         }
 
-        var dependencies = chunks.SelectMany(NeighborChunks).Distinct().ToArray();
-        var started = Stopwatch.GetTimestamp();
+        var dependencies = chunks.Concat(chunks.SelectMany(NeighborChunks)).Distinct().ToArray();
+        var interactiveWork = _subsystemTerrain.Computations.HasInteractiveWork;
         _interactionRequest ??= _subsystemTerrain.WorkExecutor.CreateMainRequest();
-        if (!_interactionRequest.TryEnter(1)) { return; }
+        if (!_interactionRequest.TryEnter(interactiveWork ? 5 : 1)) { return; }
 
         try
         {
             _subsystemTerrain.Computations.PrepareHeightsSynchronously(dependencies, TimeSpan.FromMilliseconds(2));
+            var buildStarted = Stopwatch.GetTimestamp();
+            var buildBudget = interactiveWork ? TimeSpan.FromMilliseconds(6) : TimeSpan.FromMilliseconds(4);
             var complete = true;
             foreach (var chunk in chunks)
             {
@@ -143,7 +145,7 @@ public sealed class TerrainMeshUpdater : ITerrainDerivedWork, IDisposable
                     continue;
                 }
 
-                var remaining = TimeSpan.FromMilliseconds(4) - Stopwatch.GetElapsedTime(started);
+                var remaining = buildBudget - Stopwatch.GetElapsedTime(buildStarted);
                 if (remaining > TimeSpan.Zero && NeedsInteractiveMesh(chunk))
                 {
                     UpdateChunkMesh(chunk, interactive, remaining, interactive);

@@ -578,7 +578,7 @@ public class TerrainRenderer : IDisposable
         }
 
         _commitRequest ??= _subsystemTerrain.WorkExecutor.CreateMainRequest();
-        if (!_commitRequest.TryEnter()) { return; }
+        if (!_commitRequest.TryEnter(2)) { return; }
 
         var started = Stopwatch.GetTimestamp();
         var published = new List<StagedUpload>();

@@ -196,66 +196,30 @@ public sealed class SubsystemPickablesPresentation : Subsystem, IDrawable
         int z
     )
     {
-        if (y < 0) { return default; }
+        var source = new PickableDisplayedLightSource(terrain, chunk, light, getDrawLight);
+        return LightingManager.ResolveDisplayedCellLight(ref source, catalog, x, y, z);
+    }
 
-        if (y >= 256) { return new TerrainLightChannels(15, 0); }
-
-        var sampled = light.Get(x & 15, y, z & 15);
-        if (sampled.Packed != 0) { return sampled; }
-
-        var cellValue = chunk.GetCellValueForGeometry(x & 15, y, z & 15);
-        var block = catalog.Blocks[Terrain.ExtractContents(cellValue)];
-        if (!block.Transparent) { return sampled; }
-
-        var loss = Math.Clamp(block.LightAttenuation + 1, 1, 255);
-        var above = SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y + 1, z);
-        var adjacent = above
-            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y - 1, z))
-            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x + 1, y, z))
-            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x - 1, y, z))
-            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y, z + 1))
-            .Max(SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y, z - 1));
-        var propagated = adjacent.Attenuate(loss);
-        if (above.Sky == 15)
+    private readonly struct PickableDisplayedLightSource(
+        Terrain terrain,
+        TerrainChunk chunk,
+        TerrainLightSnapshot light,
+        Func<TerrainChunk, TerrainLightSnapshot?> getDrawLight
+    ) : IDisplayedLightSource
+    {
+        public TerrainLightChannels ReadRawLight(int x, int y, int z)
         {
-            if (block.LightAttenuation < 15)
-            {
-                propagated = new TerrainLightChannels(
-                    Math.Max(propagated.Sky, 15 - block.LightAttenuation),
-                    propagated.Block
-                );
-            }
-        }
-        else if (above.Packed == 0 && block.LightAttenuation < 15)
-        {
-            var skyAttenuation = block.LightAttenuation;
-            for (var step = 0; step < 8; step++)
-            {
-                var probeY = y + 1 + step;
-                if (probeY >= 256) { break; }
-
-                var probeValue = chunk.GetCellValueForGeometry(x & 15, probeY, z & 15);
-                var probeBlock = catalog.Blocks[Terrain.ExtractContents(probeValue)];
-                if (!probeBlock.Transparent) { break; }
-
-                skyAttenuation += probeBlock.LightAttenuation;
-                if (skyAttenuation >= 15) { break; }
-
-                var nextLight = SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, probeY + 1, z);
-                if (nextLight.Sky == 15)
-                {
-                    propagated = new TerrainLightChannels(
-                        Math.Max(propagated.Sky, 15 - skyAttenuation),
-                        propagated.Block
-                    );
-                    break;
-                }
-
-                if (nextLight.Packed != 0) { break; }
-            }
+            return SampleRawDisplayedLight(terrain, chunk, light, getDrawLight, x, y, z);
         }
 
-        return propagated;
+        public int ReadVisualCell(int x, int y, int z)
+        {
+            if ((uint)y >= 256) { return 0; }
+
+            return (uint)(x - chunk.Origin.X) < 16u && (uint)(z - chunk.Origin.Y) < 16u
+                ? chunk.GetCellValueForGeometry(x & 15, y, z & 15)
+                : terrain.GetCellValueForGeometry(x, y, z);
+        }
     }
 
     private static TerrainLightChannels SampleRawDisplayedLight(

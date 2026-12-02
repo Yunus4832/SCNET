@@ -463,6 +463,8 @@ public sealed class TerrainReplicaLighting(
                 if (terrain.Lighting.TryPublish(chunk, terrain.Lighting.CaptureInput(chunk), entry.snapshot!) &&
                     chunk.DerivedRevisions.PublishLight(request, !ReferenceEquals(previous, entry.snapshot)))
                 {
+                    if (!chunk.HasGeometryPredictions) { chunk.ClearPendingLightColumns(); }
+
                     entry.appliedSequence = entry.sequence;
                     chunk.lightRequestTime = null;
                     applied.Add(chunk);

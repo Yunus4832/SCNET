@@ -207,6 +207,211 @@ public sealed class TerrainMeshColumnBudgetTest
     }
 
     [Fact]
+    public void ConfirmedOpeningLightsWhenLightingIsPendingAndStopsAfterConvergence()
+    {
+        using var fixture = new Fixture();
+        var chunk = fixture.Chunk;
+        chunk.SetCellValueFast(8, 2, 8, 0);
+        var samples = new byte[chunk.Cells.Length];
+        samples[TerrainChunk.CalculateCellIndex(8, 3, 8)] = new TerrainLightChannels(0, 12).Packed;
+        var lights = new TerrainLightSnapshot?[9];
+        lights[4] = TerrainLightSnapshot.Capture(samples);
+        var generator = fixture.Generator;
+        generator.SetLightSnapshots(chunk.Coords, lights);
+        var index = TerrainChunk.CalculateCellIndex(8, 2, 8);
+        var expected = new TerrainLightChannels(0, 11);
+
+        generator.AllowPendingLightFallback = true;
+        Assert.Equal(expected, generator.ReadLitCell(chunk, index).Light);
+        Assert.Equal(TerrainLightResponse.FromChannels(expected), generator.GetLightResponse(8, 2, 8));
+
+        generator.AllowPendingLightFallback = false;
+        chunk.DerivedRevisions.InvalidatePropagation();
+        Assert.Equal(expected, generator.ReadLitCell(chunk, index).Light);
+        Assert.Equal(TerrainLightResponse.FromChannels(expected), generator.GetLightResponse(8, 2, 8));
+
+        TerrainMeshTestData.PrepareLighting(chunk);
+        Assert.Equal(default, generator.ReadLitCell(chunk, index).Light);
+        Assert.Equal(TerrainLightResponse.FromChannels(default), generator.GetLightResponse(8, 2, 8));
+    }
+
+    [Fact]
+    public void RapidVerticalConfirmedOpeningUsesBoundedSkyColumnFallbackWithoutCeilingLeak()
+    {
+        using var fixture = new Fixture();
+        var chunk = fixture.Chunk;
+        chunk.SetCellValueFast(8, 2, 8, 0);
+        chunk.SetCellValueFast(8, 3, 8, 0);
+        var samples = new byte[chunk.Cells.Length];
+        samples[TerrainChunk.CalculateCellIndex(8, 4, 8)] = new TerrainLightChannels(15, 0).Packed;
+        var lights = new TerrainLightSnapshot?[9];
+        lights[4] = TerrainLightSnapshot.Capture(samples);
+        var generator = fixture.Generator;
+        generator.SetLightSnapshots(chunk.Coords, lights);
+        generator.AllowPendingLightFallback = true;
+        var index = TerrainChunk.CalculateCellIndex(8, 2, 8);
+
+        Assert.Equal(new TerrainLightChannels(15, 0), generator.ReadLitCell(chunk, index).Light);
+
+        chunk.SetCellValueFast(8, 3, 8, 3);
+        Assert.Equal(default, generator.ReadLitCell(chunk, index).Light);
+    }
+
+    [Fact]
+    public void CrossChunkBorderFallbackDoesNotPolluteLightReads()
+    {
+        using var fixture = new Fixture();
+        var terrain = fixture.Terrain;
+        var chunk = fixture.Chunk;
+        var east = terrain.AllocateChunk(1, 0);
+        east.SetCellValueFast(0, 2, 8, 3);
+        TerrainMeshTestData.PrepareLighting(east);
+        east.SetCellValueFast(0, 2, 8, 0);
+        var samplesEast = new byte[east.Cells.Length];
+        samplesEast[TerrainChunk.CalculateCellIndex(1, 2, 8)] = new TerrainLightChannels(0, 12).Packed;
+        var lights = new TerrainLightSnapshot?[9];
+        lights[4] = TerrainLightSnapshot.Capture(new byte[chunk.Cells.Length]);
+        lights[7] = TerrainLightSnapshot.Capture(samplesEast);
+        var generator = fixture.Generator;
+        generator.SetLightSnapshots(chunk.Coords, lights);
+        var work = new TerrainChunkPresentation.SliceWork(0, default);
+        generator.SetLightReadTarget(work);
+        generator.AllowPendingLightFallback = true;
+
+        var cell = generator.ReadLitCell(east, TerrainChunk.CalculateCellIndex(0, 2, 8));
+        Assert.Equal(new TerrainLightChannels(0, 11), cell.Light);
+        Assert.True(work.UsedPendingLightFallback);
+        Assert.False(work.LightReads.HasOutsideNeighbors);
+        Assert.False(work.LightReads.Intersects(new Point2(1, 0), 1, default(TerrainLightBoundaryChanges)));
+    }
+
+    [Fact]
+    public void ConvergedBuildRelightsAndReportsChangedLightingAfterPendingFallback()
+    {
+        using var fixture = new Fixture();
+        var terrain = fixture.Terrain;
+        var chunk = fixture.Chunk;
+        chunk.SetCellValueFast(8, 1, 8, 3);
+        chunk.SetCellValueFast(8, 2, 8, 3);
+        chunk.SetTopHeightFast(8, 8, 2);
+        for (var dx = -1; dx <= 1; dx++)
+        {
+            for (var dz = -1; dz <= 1; dz++)
+            {
+                if (dx == 0 && dz == 0) { continue; }
+
+                var neighbor = terrain.AllocateChunk(dx, dz);
+                TerrainMeshTestData.PrepareLighting(neighbor);
+                var neighborInput = terrain.Lighting.CaptureInput(neighbor);
+                Assert.True(terrain.Lighting.TryPublish(neighbor, neighborInput, new TerrainLightSnapshot(default)));
+            }
+        }
+
+        var input = terrain.Lighting.CaptureInput(chunk);
+        var samples = new byte[chunk.Cells.Length];
+        samples[TerrainChunk.CalculateCellIndex(8, 3, 8)] = new TerrainLightChannels(0, 12).Packed;
+        Assert.True(terrain.Lighting.TryPublish(chunk, input, TerrainLightSnapshot.Capture(samples)));
+        TerrainMeshTestData.PrepareLighting(chunk);
+
+        using var mesh = new TerrainChunkPresentation();
+        var builder = new TerrainMeshBuilder(terrain, fixture.Generator, fixture.Texture);
+        mesh.PrepareMeshUpdate(chunk, allowPendingLighting: false);
+        Assert.True(builder.GenerateSlice(chunk, mesh, 0, TimeSpan.MaxValue));
+        TerrainMeshTestData.CompleteSlices(mesh);
+        Assert.True(mesh.CompleteMeshBuild(chunk));
+        mesh.MarkUploaded();
+
+        chunk.SetCellValueFast(8, 2, 8, 0);
+        chunk.SetTopHeightFast(8, 8, 1);
+        chunk.DerivedRevisions.InvalidatePropagation();
+        mesh.MarkInteractiveCell(2);
+        mesh.PrepareMeshUpdate(chunk, allowPendingLighting: true);
+        Assert.True(builder.GenerateSlice(chunk, mesh, 0, TimeSpan.MaxValue));
+        Assert.True(mesh.generatedSliceInputs[0].UsesPendingLightFallback);
+        TerrainMeshTestData.CompleteSlices(mesh);
+        Assert.True(mesh.CompleteMeshBuild(chunk));
+        mesh.MarkUploaded();
+
+        var subset = mesh.Draws[fixture.Texture][0].Subsets[4];
+        var pendingVertices = subset.Vertices.ToArray();
+        Assert.Contains(pendingVertices, v => v.Lighting != TerrainLightResponse.FromChannels(default));
+
+        mesh.CancelDisplayedLightPreview();
+        TerrainMeshTestData.PrepareLighting(chunk);
+        mesh.PrepareMeshUpdate(chunk, allowPendingLighting: false);
+        Assert.True(builder.GenerateSlice(chunk, mesh, 0, TimeSpan.MaxValue));
+        Assert.False(mesh.generatedSliceInputs[0].UsesPendingLightFallback);
+        Assert.True(mesh.CanReuseUploadedTopology);
+        Assert.True(mesh.HasChangedLighting);
+        var convergedVertices = subset.Vertices.ToArray();
+        Assert.All(convergedVertices, v => Assert.Equal(TerrainLightResponse.FromChannels(default), v.Lighting));
+    }
+
+    [Fact]
+    public void UneditedColumnDoesNotSynthesizeFallbackAndPlacedOpaquePredictionClearsStaleAirLight()
+    {
+        using var fixture = new Fixture();
+        var chunk = fixture.Chunk;
+        chunk.SetCellValueFast(8, 2, 8, 0);
+        var samples = new byte[chunk.Cells.Length];
+        samples[TerrainChunk.CalculateCellIndex(8, 3, 8)] = new TerrainLightChannels(0, 12).Packed;
+        samples[TerrainChunk.CalculateCellIndex(4, 3, 8)] = new TerrainLightChannels(0, 12).Packed;
+        samples[TerrainChunk.CalculateCellIndex(12, 2, 8)] = new TerrainLightChannels(15, 0).Packed;
+        var lights = new TerrainLightSnapshot?[9];
+        lights[4] = TerrainLightSnapshot.Capture(samples);
+        var generator = fixture.Generator;
+        generator.SetLightSnapshots(chunk.Coords, lights);
+        var work = new TerrainChunkPresentation.SliceWork(0, default);
+        generator.SetLightReadTarget(work);
+        generator.AllowPendingLightFallback = true;
+
+        Assert.Equal(default, generator.ReadLitCell(chunk, TerrainChunk.CalculateCellIndex(4, 2, 8)).Light);
+        Assert.Equal(
+            new TerrainLightChannels(0, 11),
+            generator.ReadLitCell(chunk, TerrainChunk.CalculateCellIndex(8, 2, 8)).Light
+        );
+
+        var placedIndex = TerrainChunk.CalculateCellIndex(12, 2, 8);
+        chunk.SetGeometryPrediction(placedIndex, 0, 3);
+        Assert.Equal(default, generator.ReadLitCell(chunk, placedIndex).Light);
+        Assert.Equal(TerrainLightResponse.FromChannels(default), generator.GetLightResponse(12, 2, 8));
+        Assert.True(work.UsedPendingLightFallback);
+    }
+
+    [Fact]
+    public void DugCellUnderAttenuatingTransparentBlockMatchesSkyColumnSeedWithoutOverhangLeak()
+    {
+        using var fixture = new Fixture();
+        fixture.World.Catalog.Blocks[18].Transparent = true;
+        fixture.World.Catalog.Blocks[18].LightAttenuation = 1;
+        var chunk = fixture.Chunk;
+        chunk.SetCellValueFast(8, 2, 8, 0);
+        chunk.SetCellValueFast(8, 3, 8, 18);
+        chunk.SetCellValueFast(6, 2, 8, 0);
+        chunk.SetCellValueFast(6, 3, 8, 0);
+        chunk.SetCellValueFast(6, 4, 8, 3);
+        var samples = new byte[chunk.Cells.Length];
+        samples[TerrainChunk.CalculateCellIndex(8, 4, 8)] = new TerrainLightChannels(15, 0).Packed;
+        samples[TerrainChunk.CalculateCellIndex(8, 3, 8)] = new TerrainLightChannels(14, 0).Packed;
+        samples[TerrainChunk.CalculateCellIndex(6, 5, 8)] = new TerrainLightChannels(15, 0).Packed;
+        samples[TerrainChunk.CalculateCellIndex(6, 3, 8)] = new TerrainLightChannels(13, 0).Packed;
+        var lights = new TerrainLightSnapshot?[9];
+        lights[4] = TerrainLightSnapshot.Capture(samples);
+        var generator = fixture.Generator;
+        generator.SetLightSnapshots(chunk.Coords, lights);
+        generator.AllowPendingLightFallback = true;
+
+        Assert.Equal(
+            new TerrainLightChannels(14, 0),
+            generator.ReadLitCell(chunk, TerrainChunk.CalculateCellIndex(8, 2, 8)).Light
+        );
+        Assert.Equal(
+            new TerrainLightChannels(12, 0),
+            generator.ReadLitCell(chunk, TerrainChunk.CalculateCellIndex(6, 2, 8)).Light
+        );
+    }
+
+    [Fact]
     public void LightbulbIntensityChangesWithIdenticalSpatialLightReuseUploadedTopology()
     {
         using var fixture = new Fixture();

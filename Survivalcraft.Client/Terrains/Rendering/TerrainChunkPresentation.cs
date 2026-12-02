@@ -152,7 +152,9 @@ public sealed class TerrainChunkPresentation : IDisposable
             for (var i = 0; i < generatedSliceInputs.Length; i++)
             {
                 if (generatedSliceInputs[i].Lighting != _uploadedSliceInputs[i].Lighting ||
-                    generatedSliceInputs[i].EmissiveMaterial != _uploadedSliceInputs[i].EmissiveMaterial)
+                    generatedSliceInputs[i].EmissiveMaterial != _uploadedSliceInputs[i].EmissiveMaterial ||
+                    generatedSliceInputs[i].UsesPendingLightFallback !=
+                    _uploadedSliceInputs[i].UsesPendingLightFallback)
                 {
                     return true;
                 }
@@ -224,6 +226,8 @@ public sealed class TerrainChunkPresentation : IDisposable
         public int LightVertexIndex;
 
         public bool CanReplayLighting = true;
+
+        public bool UsedPendingLightFallback;
 
         public TerrainMeshLightReads LightReads;
     }
@@ -341,6 +345,12 @@ public sealed class TerrainChunkPresentation : IDisposable
     }
 
     internal bool HasDisplayedLightPreview => Volatile.Read(ref _completedMesh) is { UsesDisplayedLight: true };
+
+    internal bool AllowPendingLightFallback(TerrainChunk chunk)
+    {
+        return _activeMesh is { UsesDisplayedLight: true } ||
+               _activeMesh is { AllowPendingLighting: true } && !LightingInputsReadable(chunk);
+    }
 
     private bool HasMatchingDisplayedMaterials()
     {
@@ -752,7 +762,8 @@ public sealed class TerrainChunkPresentation : IDisposable
         {
             inputs = generatedSliceInputs[slice] with
             {
-                Lighting = LightReadsForSlice(slice).Fingerprint(_buildLights)
+                Lighting = LightReadsForSlice(slice).Fingerprint(_buildLights),
+                UsesPendingLightFallback = false
             };
             return true;
         }

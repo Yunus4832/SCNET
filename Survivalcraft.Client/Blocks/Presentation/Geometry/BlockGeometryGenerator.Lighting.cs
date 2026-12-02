@@ -96,8 +96,8 @@ public partial class BlockGeometryGenerator
             if (kind == _wireLightSample)
             {
                 var offset = run.Sample >> 23;
-                var owner = ReadLight(x, y, z);
-                var neighbor = ReadLight(x + offset / 9 - 1, y + offset / 3 % 3 - 1, z + offset % 3 - 1);
+                var owner = ReadCellLight(x, y, z);
+                var neighbor = ReadCellLight(x + offset / 9 - 1, y + offset / 3 % 3 - 1, z + offset % 3 - 1);
                 var ownerResponse = TerrainLightResponse.FromChannels(owner);
                 var middle = TerrainLightResponse.FromSamples([owner, neighbor], [.5f, .5f]);
                 for (var i = start; i < end; i++)

@@ -81,6 +81,8 @@ public partial class BlockGeometryGenerator
         ResetCache();
     }
 
+    internal bool AllowPendingLightFallback { get; set; }
+
     internal IReadOnlyDictionary<Point3, int>? DisplayedEmissions { private get; set; }
 
     internal int ApplyDisplayedEmission(int value, int x, int y, int z)
@@ -97,6 +99,7 @@ public partial class BlockGeometryGenerator
     public void ResetCache()
     {
         _cornerLightsPosition = new Point3(2147483647);
+        AllowPendingLightFallback = false;
         DisplayedEmissions = null;
         _lightSnapshots.Clear();
         _nearbyLightSnapshots = null;
@@ -1625,7 +1628,7 @@ public partial class BlockGeometryGenerator
         var vertices = subset.Vertices;
         var indices = subset.Indices;
         var count = vertices.Count;
-        var response = TerrainLightResponse.FromChannels(ReadLight(x, y, z));
+        var response = GetLightResponse(x, y, z);
         var emissiveMaterial = LightbulbBlockPresentation.GetEmissiveMaterial(lightbulbIntensity.GetValueOrDefault());
         var sample = _recordLighting
             ? PackLightCell(x, y, z, lightbulbIntensity.HasValue ? _lightbulbSample : _cellLightSample)
@@ -1807,7 +1810,7 @@ public partial class BlockGeometryGenerator
             }
         }
 
-        var ownerLight = ReadLight(x, y, z);
+        var ownerLight = ReadCellLight(x, y, z);
         var ownerSample = _recordLighting ? PackLightCell(x, y, z) : 0;
         var ownerResponse = TerrainLightResponse.FromChannels(ownerLight);
         var mountCenter = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) - 0.5f * CellFace.FaceToVector3(mountingFace);
@@ -1905,7 +1908,7 @@ public partial class BlockGeometryGenerator
                     var startRightUv = uvOrigin + uvScale * new Vector2(MathUtils.Max(0.0625f, centerBoxSize), 1f);
                     var startRidgeUv = uvOrigin + uvScale * new Vector2(centerBoxSize, 0.5f);
                     var endRidgeUv = uvOrigin + uvScale * new Vector2(ridgeEndDistance * 2f, 0.5f);
-                    var neighborLight = ReadLight(
+                    var neighborLight = ReadCellLight(
                         x + tmpConnectionPath.NeighborOffsetX,
                         y + tmpConnectionPath.NeighborOffsetY,
                         z + tmpConnectionPath.NeighborOffsetZ
@@ -2486,7 +2489,7 @@ public partial class BlockGeometryGenerator
 
     public TerrainLightResponse GetLightResponse(int x, int y, int z)
     {
-        return TerrainLightResponse.FromChannels(ReadLight(x, y, z));
+        return TerrainLightResponse.FromChannels(ReadCellLight(x, y, z));
     }
 
     private TerrainLightChannels ReadLight(int x, int y, int z)
@@ -2498,10 +2501,10 @@ public partial class BlockGeometryGenerator
 
         if (y >= 256) { return new TerrainLightChannels(15, 0); }
 
-        var coordinates = Terrain.ToChunk(x, z);
-        var section = y >> 4;
         if (_lightReadTarget is { } target)
         {
+            var coordinates = Terrain.ToChunk(x, z);
+            var section = y >> 4;
             var offset = coordinates - _lightingCenter;
             var interior = offset.X != 0 && (x & 15) != (offset.X > 0 ? 0 : 15) ||
                            offset.Y != 0 && (z & 15) != (offset.Y > 0 ? 0 : 15);
@@ -2516,6 +2519,16 @@ public partial class BlockGeometryGenerator
             }
         }
 
+        return ReadWorldLightUnrecorded(x, y, z);
+    }
+
+    private TerrainLightChannels ReadWorldLightUnrecorded(int x, int y, int z)
+    {
+        if (y < 0) { return default; }
+
+        if (y >= 256) { return new TerrainLightChannels(15, 0); }
+
+        var coordinates = Terrain.ToChunk(x, z);
         if (_nearbyLightSnapshots is { } nearby)
         {
             var dx = coordinates.X - _lightingCenter.X + 1;
@@ -2535,25 +2548,94 @@ public partial class BlockGeometryGenerator
         return snapshot?.Get(x & 15, y, z & 15) ?? default;
     }
 
+    private TerrainLightChannels ReadCellLight(TerrainChunk geometryChunk, int x, int y, int z, int value, int actual)
+    {
+        if (!ReferenceEquals(Terrain, _subsystemTerrain.Terrain) || LightOrigin != default)
+        {
+            return ReadCellLight(x, y, z);
+        }
+
+        var light = ReadLight(x, y, z);
+        if (light.Packed != 0) { return ResolveNonZeroPredictedLight(value, actual, light); }
+
+        return geometryChunk.HasContents ? ResolveZeroCellLight(geometryChunk, x, y, z, value, actual) : default;
+    }
+
+    private TerrainLightChannels ReadCellLight(int x, int y, int z)
+    {
+        var light = ReadLight(x, y, z);
+        var wx = x + LightOrigin.X;
+        var wy = y + LightOrigin.Y;
+        var wz = z + LightOrigin.Z;
+        if ((uint)wy >= 256) { return light; }
+
+        var cellChunk = FindWorldCellChunk(wx, wz);
+        if (cellChunk is not { HasContents: true }) { return light.Packed != 0 ? light : default; }
+
+        if (light.Packed != 0)
+        {
+            if (!cellChunk.HasPendingLightColumn(wx, wz)) { return light; }
+
+            var predicted = cellChunk.GetCellValueForGeometry(
+                TerrainChunk.CalculateCellIndex(wx & 15, wy, wz & 15),
+                out var existing
+            );
+            return ResolveNonZeroPredictedLight(predicted, existing, light);
+        }
+
+        var value = cellChunk.GetCellValueForGeometry(
+            TerrainChunk.CalculateCellIndex(wx & 15, wy, wz & 15),
+            out var actual
+        );
+        return ResolveZeroCellLight(cellChunk, wx, wy, wz, value, actual);
+    }
+
+    private TerrainChunk? FindWorldCellChunk(int wx, int wz)
+    {
+        return ReferenceEquals(Terrain, _subsystemTerrain.Terrain) && LightOrigin == default
+            ? FindGeometryChunk(wx, wz)
+            : _subsystemTerrain.Terrain.GetChunkAtCell(wx, wz, false);
+    }
+
+    private TerrainLightChannels ResolveNonZeroPredictedLight(int value, int actual, TerrainLightChannels light)
+    {
+        if (value == actual) { return light; }
+
+        var block = _subsystemTerrain.Catalog.Blocks[Terrain.ExtractContents(value)];
+        if (block.Transparent || block.EmittedLightAmount > 0) { return light; }
+
+        if (_lightReadTarget is { } target) { target.UsedPendingLightFallback = true; }
+
+        return default;
+    }
+
+    private TerrainLightChannels ResolveZeroCellLight(
+        TerrainChunk cellChunk,
+        int wx,
+        int wy,
+        int wz,
+        int value,
+        int actual
+    )
+    {
+        if (!AllowPendingLightFallback && cellChunk.HasCurrentLight && value == actual) { return default; }
+
+        if (value == actual && !cellChunk.HasPendingLightColumn(wx, wz)) { return default; }
+
+        var source = new GeneratorDisplayedLightSource(this);
+        var fallback = LightingManager.ResolveZeroCellLight(ref source, _subsystemTerrain.Catalog, wx, wy, wz, value);
+        if (fallback.Packed != 0 && _lightReadTarget is { } target) { target.UsedPendingLightFallback = true; }
+
+        return fallback;
+    }
+
     internal LitCell ReadLitCell(TerrainChunk chunk, int index)
     {
         var x = chunk.Origin.X + ((index >> 8) & 15);
         var y = index & 255;
         var z = chunk.Origin.Y + (index >> 12);
         var value = chunk.GetCellValueForGeometry(index, out var actual);
-        var light = ReadLight(x, y, z);
-        if (value == 0 &&
-            actual != 0 &&
-            !_subsystemTerrain.Catalog.Blocks[Terrain.ExtractContents(actual)].IsTransparent(actual))
-        {
-            var above = ReadLight(x, y + 1, z);
-            var adjacent = above.Max(ReadLight(x, y - 1, z))
-                .Max(ReadLight(x + 1, y, z)).Max(ReadLight(x - 1, y, z))
-                .Max(ReadLight(x, y, z + 1)).Max(ReadLight(x, y, z - 1));
-            light = light.Max(adjacent.Attenuate(1));
-            if (above.Sky == 15) { light = new TerrainLightChannels(15, light.Block); }
-        }
-
+        var light = ReadCellLight(chunk, x, y, z, value, actual);
         return new LitCell(ApplyDisplayedEmission(value, x, y, z), light);
     }
 
@@ -2564,7 +2646,20 @@ public partial class BlockGeometryGenerator
             return ReadLitCell(chunk, TerrainChunk.CalculateCellIndex(x & 15, y, z & 15));
         }
 
-        return new LitCell(ReadGeometryCell(x, y, z), ReadLight(x, y, z));
+        return new LitCell(ReadGeometryCell(x, y, z), ReadCellLight(x, y, z));
+    }
+
+    private readonly struct GeneratorDisplayedLightSource(BlockGeometryGenerator generator) : IDisplayedLightSource
+    {
+        public TerrainLightChannels ReadRawLight(int x, int y, int z) => generator.ReadWorldLightUnrecorded(x, y, z);
+
+        public int ReadVisualCell(int x, int y, int z)
+        {
+            if ((uint)y >= 256) { return 0; }
+
+            var chunk = generator.FindWorldCellChunk(x, z);
+            return chunk is { HasContents: true } ? chunk.GetCellValueForGeometry(x & 15, y, z & 15) : 0;
+        }
     }
 
     private struct CornerLights

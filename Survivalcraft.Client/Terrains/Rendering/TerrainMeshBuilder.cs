@@ -33,6 +33,7 @@ internal sealed class TerrainMeshBuilder(
 
         var started = _time.GetTimestamp();
         generator.ResetCache();
+        generator.AllowPendingLightFallback = output.AllowPendingLightFallback(chunk);
         generator.DisplayedEmissions = output.DisplayedEmissions(sliceIndex);
         if (output.BuildLights is { } lights) { generator.SetLightSnapshots(chunk.Coords, lights); }
 
@@ -68,6 +69,7 @@ internal sealed class TerrainMeshBuilder(
 
             if (output.MatchesSliceInputs(sliceIndex, inputs))
             {
+                generator.AllowPendingLightFallback = false;
                 generator.DisplayedEmissions = null;
                 return true;
             }
@@ -147,13 +149,14 @@ internal sealed class TerrainMeshBuilder(
         {
             generator.SetGeometryNeighborhood(default, null);
             generator.SetLightReadTarget(null);
+            generator.AllowPendingLightFallback = false;
             generator.DisplayedEmissions = null;
         }
     }
 
     private void CompleteSlice(TerrainChunkPresentation output, TerrainChunkPresentation.SliceWork work)
     {
-        var inputs = work.Inputs;
+        var inputs = work.Inputs with { UsesPendingLightFallback = work.UsedPendingLightFallback };
         if (output.BuildLights != null)
         {
             output.MarkSliceLightReads(work.Slice, in work.LightReads);
