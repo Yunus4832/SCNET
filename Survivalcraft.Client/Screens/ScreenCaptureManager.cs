@@ -5,15 +5,18 @@ using Game.Application;
 
 namespace Game.Screens;
 
+/// <summary>表示捕获在内存中、等待预览确认保存的屏幕截图。</summary>
+public sealed record CapturedScreenshot(Image Image, string SuggestedFileName);
+
 public static class ScreenCaptureManager
 {
     private static readonly string _screenshotDirectory = ClientApplication.Paths.ScreenCaptures;
 
     private static bool _captureRequested;
 
-    private static Action _successHandler = Actions.Empty;
+    private static Action<CapturedScreenshot> _successHandler = static _ => { };
 
-    private static Action<Exception> _failureHandler = delegate { };
+    private static Action<Exception> _failureHandler = static _ => { };
 
     public static void Run()
     {
@@ -48,12 +51,10 @@ public static class ScreenCaptureManager
             }
 
             var now = DateTime.Now;
-            Capture(
-                width,
-                height,
-                $"Survivalcraft {now.Year:D4}-{now.Month:D2}-{now.Day:D2} {now.Hour:D2}-{now.Minute:D2}-{now.Second:D2}.png"
-            );
-            _successHandler.Invoke();
+            var fileName =
+                $"Survivalcraft {now.Year:D4}-{now.Month:D2}-{now.Day:D2} {now.Hour:D2}-{now.Minute:D2}-{now.Second:D2}.png";
+            var screenshot = Capture(width, height, fileName);
+            _successHandler.Invoke(screenshot);
             GC.Collect();
         }
         catch (Exception ex)
@@ -64,12 +65,12 @@ public static class ScreenCaptureManager
         finally
         {
             _captureRequested = false;
-            _successHandler = Actions.Empty;
-            _failureHandler = delegate { };
+            _successHandler = static _ => { };
+            _failureHandler = static _ => { };
         }
     }
 
-    public static void CapturePhoto(Action success, Action<Exception> failure)
+    public static void CapturePhoto(Action<CapturedScreenshot> success, Action<Exception> failure)
     {
         if (_captureRequested)
         {
@@ -81,7 +82,21 @@ public static class ScreenCaptureManager
         _failureHandler = failure;
     }
 
-    private static void Capture(int width, int height, string filename)
+    /// <summary>将预览确认后的截图写入截图目录。</summary>
+    public static string SavePhoto(CapturedScreenshot screenshot)
+    {
+        if (!Storage.DirectoryExists(_screenshotDirectory))
+        {
+            Storage.CreateDirectory(_screenshotDirectory);
+        }
+
+        var path = Storage.CombinePaths(_screenshotDirectory, screenshot.SuggestedFileName);
+        using var stream = Storage.OpenFile(path, OpenFileMode.CreateOrOpen);
+        Image.Save(screenshot.Image, stream, ImageFormat.Png, false);
+        return path;
+    }
+
+    private static CapturedScreenshot Capture(int width, int height, string filename)
     {
         var project = ClientApplication.World?.Project;
         if (project is null)
@@ -140,15 +155,6 @@ public static class ScreenCaptureManager
             0,
             new Rectangle(0, 0, renderTarget2D.Width, renderTarget2D.Height)
         );
-        if (!Storage.DirectoryExists(_screenshotDirectory))
-        {
-            Storage.CreateDirectory(_screenshotDirectory);
-        }
-
-        using var stream = Storage.OpenFile(
-            Storage.CombinePaths(_screenshotDirectory, filename),
-            OpenFileMode.CreateOrOpen
-        );
-        Image.Save(image, stream, ImageFormat.Png, false);
+        return new CapturedScreenshot(image, filename);
     }
 }

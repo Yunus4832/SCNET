@@ -43,6 +43,11 @@ public class GameScreen : Screen
 
     public override void Leave()
     {
+        if (ClientApplication.World?.LocalCharacter?.Entity.FindComponent<ComponentInput>() is { } componentInput)
+        {
+            componentInput.IsMouseCursorReleased = false;
+        }
+
         if (ClientApplication.World?.Project is not null)
         {
             ClientApplication.World?.Project.FindSubsystem<SubsystemAudio>(true)!.Mute();
@@ -70,13 +75,15 @@ public class GameScreen : Screen
 
         TryShowAdministrationBootstrap();
 
+        var localCharacter = ClientApplication.World?.LocalCharacter;
         ShowHideCursors(
             DialogsManager.HasDialogs(this) ||
             DialogsManager.HasDialogs(RootWidget) ||
             DialogsManager.HasDialogs(
-                ClientApplication.World?.LocalCharacter?.Entity.FindComponent<ComponentCharacterPresentation>(true)
-                    ?.GuiWidget
+                localCharacter?.Entity.FindComponent<ComponentCharacterPresentation>(true)?.GuiWidget
             ) ||
+            localCharacter?.Entity.FindComponent<ComponentGui>()?.HasScreenshotPreview == true ||
+            localCharacter?.Entity.FindComponent<ComponentInput>()?.IsMouseCursorReleased == true ||
             ScreensManager.CurrentScreen != this
         );
     }

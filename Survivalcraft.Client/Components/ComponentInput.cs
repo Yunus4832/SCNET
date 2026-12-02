@@ -44,6 +44,8 @@ public class ComponentInput : Component, IUpdateable
 
     private PlayerInput _playerInput;
 
+    private bool _suppressMouseButtonsUntilRelease;
+
     private SubsystemTime _subsystemTime = null!;
 
     public PlayerInput PlayerInput => _playerInput;
@@ -55,6 +57,8 @@ public class ComponentInput : Component, IUpdateable
     public bool IsTouchInputActive { get; private set; }
 
     public bool AllowHandleInput { get; set; } = true;
+
+    public bool IsMouseCursorReleased { get; set; }
 
     public IInventory? SplitSourceInventory { get; set; }
 
@@ -215,15 +219,42 @@ public class ComponentInput : Component, IUpdateable
             .ActiveCamera.ViewPosition;
         var viewDirection = _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GameWidget
             .ActiveCamera.ViewDirection;
-        if (_componentGui.ModalPanelWidget != null ||
-            DialogsManager.HasDialogs(
-                _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget
-            ))
+        var presentation = _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!;
+        var hasModalOrDialog = _componentGui.HasScreenshotPreview ||
+                               _componentGui.ModalPanelWidget != null ||
+                               DialogsManager.HasDialogs(presentation.GuiWidget);
+        if (hasModalOrDialog)
+        {
+            IsMouseCursorReleased = false;
+        }
+        else if (!_componentGui.IsGameInputCaptured && !IsMessagePanelOpen() && AllowHandleInput)
+        {
+            if (input.IsKeyDownOnce(Key.F8))
+            {
+                IsMouseCursorReleased = !IsMouseCursorReleased;
+            }
+            else if (IsMouseCursorReleased &&
+                     Window.IsActive &&
+                     input.IsMouseButtonDownOnce(MouseButton.Left) &&
+                     input.MousePosition is { } clickPosition)
+            {
+                var hit = presentation.ViewWidget.HitTestGlobal(clickPosition);
+                if (hit == null || hit == presentation.ViewWidget || hit == presentation.GameWidget)
+                {
+                    IsMouseCursorReleased = false;
+                    _suppressMouseButtonsUntilRelease = true;
+                    input.IsMouseCursorVisible = false;
+                    input.Clear();
+                    return;
+                }
+            }
+        }
+
+        if (IsMouseCursorReleased || hasModalOrDialog)
         {
             if (!input.IsMouseCursorVisible)
             {
-                var viewWidget = _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!
-                    .ViewWidget;
+                var viewWidget = presentation.ViewWidget;
                 var value = viewWidget.WidgetToScreen(viewWidget.ActualSize / 2f);
                 input.IsMouseCursorVisible = true;
                 input.MousePosition = value;
@@ -250,10 +281,17 @@ public class ComponentInput : Component, IUpdateable
             vector += -Vector3.UnitX * (input.IsKeyDown(Key.A) ? 1 : 0);
             vector += Vector3.UnitY * (input.IsKeyDown(Key.Space) ? 1 : 0);
             vector += -Vector3.UnitY * (input.IsKeyDown(Key.Shift) ? 1 : 0);
+            var leftDown = input.IsMouseButtonDown(MouseButton.Left);
+            var rightDown = input.IsMouseButtonDown(MouseButton.Right);
+            var middleDown = input.IsMouseButtonDown(MouseButton.Middle);
+            if (_suppressMouseButtonsUntilRelease && !leftDown && !rightDown && !middleDown)
+            {
+                _suppressMouseButtonsUntilRelease = false;
+            }
+
             isMouseOrKeyboardInputActive |= vector != Vector3.Zero ||
-                                            input.IsMouseButtonDown(MouseButton.Left) ||
-                                            input.IsMouseButtonDown(MouseButton.Right) ||
-                                            input.IsMouseButtonDown(MouseButton.Middle);
+                                            (!_suppressMouseButtonsUntilRelease &&
+                                             (leftDown || rightDown || middleDown));
             _playerInput.Look += new Vector2(MathUtils.Clamp(zero.X, -15f, 15f), MathUtils.Clamp(zero.Y, -15f, 15f));
             _playerInput.Move += vector;
             _playerInput.SneakMove += vector;
@@ -268,24 +306,27 @@ public class ComponentInput : Component, IUpdateable
                 _playerInput.ScrollInventory -= wheelSteps;
             }
 
-            _playerInput.Dig = input.IsMouseButtonDown(MouseButton.Left)
-                ? new Ray3(viewPosition, viewDirection)
-                : _playerInput.Dig;
-            _playerInput.Hit = input.IsMouseButtonDownOnce(MouseButton.Left)
-                ? new Ray3(viewPosition, viewDirection)
-                : _playerInput.Hit;
-            _playerInput.Aim = input.IsMouseButtonDown(MouseButton.Right)
-                ? new Ray3(viewPosition, viewDirection)
-                : _playerInput.Aim;
-            _playerInput.Interact = input.IsMouseButtonDownOnce(MouseButton.Right)
-                ? new Ray3(viewPosition, viewDirection)
-                : _playerInput.Interact;
             _playerInput.ToggleSneak |= input.IsKeyDownOnce(Key.Shift);
             _playerInput.ToggleMount |= input.IsKeyDownOnce(Key.R);
             _playerInput.ToggleCreativeFly |= input.IsKeyDownOnce(Key.F);
-            _playerInput.PickBlockType = input.IsMouseButtonDownOnce(MouseButton.Middle)
-                ? new Ray3(viewPosition, viewDirection)
-                : _playerInput.PickBlockType;
+            if (!_suppressMouseButtonsUntilRelease)
+            {
+                _playerInput.Dig = leftDown
+                    ? new Ray3(viewPosition, viewDirection)
+                    : _playerInput.Dig;
+                _playerInput.Hit = input.IsMouseButtonDownOnce(MouseButton.Left)
+                    ? new Ray3(viewPosition, viewDirection)
+                    : _playerInput.Hit;
+                _playerInput.Aim = rightDown
+                    ? new Ray3(viewPosition, viewDirection)
+                    : _playerInput.Aim;
+                _playerInput.Interact = input.IsMouseButtonDownOnce(MouseButton.Right)
+                    ? new Ray3(viewPosition, viewDirection)
+                    : _playerInput.Interact;
+                _playerInput.PickBlockType = input.IsMouseButtonDownOnce(MouseButton.Middle)
+                    ? new Ray3(viewPosition, viewDirection)
+                    : _playerInput.PickBlockType;
+            }
         }
 
         if (_componentGui.IsGameInputCaptured ||
@@ -297,7 +338,7 @@ public class ComponentInput : Component, IUpdateable
 
         _playerInput.ToggleInventory |= input.IsKeyDownOnce(Key.E);
         _playerInput.ToggleClothing |= input.IsKeyDownOnce(Key.C);
-        _playerInput.TakeScreenshot |= input.IsKeyDownOnce(Key.P);
+        _playerInput.TakeScreenshot |= input.IsKeyDownOnce(Key.F2);
         _playerInput.SwitchCameraMode |= input.IsKeyDownOnce(Key.V);
         _playerInput.TimeOfDay |= input.IsKeyDownOnce(Key.T);
         _playerInput.Lighting |= input.IsKeyDownOnce(Key.L);

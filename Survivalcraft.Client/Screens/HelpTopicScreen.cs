@@ -82,8 +82,7 @@ public class HelpTopicScreen : Screen
 
     public override void Update()
     {
-        var closeKey = (_topic?.Id == HelpTopic.KeyboardId && Input.IsKeyDownOnce(Key.H)) ||
-                       (_topic?.Id == HelpTopic.GamepadId && Input.IsPadButtonDownOnce(GamePadButton.Start));
+        var closeKey = _topic?.Id == HelpTopic.GamepadId && Input.IsPadButtonDownOnce(GamePadButton.Start);
         if (closeKey || Input.Back || Input.Cancel || Children.Find<ButtonWidget>("TopBar.Back")!.IsClicked)
         {
             ScreensManager.SwitchScreen(ScreensManager.PreviousScreen);

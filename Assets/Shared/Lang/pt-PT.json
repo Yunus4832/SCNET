@@ -2466,8 +2466,12 @@
                     "Action": "Editar um bloco ou item"
                 },
                 {
-                    "Key": "P",
+                    "Key": "F2",
                     "Action": "Captura de tela"
+                },
+                {
+                    "Key": "H",
+                    "Action": "Abrir ajuda"
                 },
                 {
                     "Key": "T",
@@ -2492,6 +2496,10 @@
                 {
                     "Key": "F10",
                     "Action": "Alternar interface de toque"
+                },
+                {
+                    "Key": "F8",
+                    "Action": "Libertar/capturar rato"
                 },
                 {
                     "Key": "F3",

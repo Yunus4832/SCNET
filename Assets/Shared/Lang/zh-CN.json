@@ -2466,8 +2466,12 @@
                     "Action": "编辑块或物品"
                 },
                 {
-                    "Key": "P",
+                    "Key": "F2",
                     "Action": "屏幕截图"
+                },
+                {
+                    "Key": "H",
+                    "Action": "打开帮助"
                 },
                 {
                     "Key": "T",
@@ -2492,6 +2496,10 @@
                 {
                     "Key": "F10",
                     "Action": "切换触控界面"
+                },
+                {
+                    "Key": "F8",
+                    "Action": "释放/捕获鼠标"
                 },
                 {
                     "Key": "F3",
@@ -3600,7 +3608,7 @@
             "Updates": "检查更新",
             "Configure": "去设置",
             "UpToDate": "已是最新版本",
-            "ReleaseDetails": "来源：{0}　版本：{1}　{2}　下载：{3}",
+            "ReleaseDetails": "来源：{0}\u3000版本：{1}\u3000{2}\u3000下载：{3}",
             "Download": "下载",
             "OpenLink": "打开链接",
             "ConfirmDownload": "从 {0} 下载 {1}？",

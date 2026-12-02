@@ -2466,8 +2466,12 @@
                     "Action": "edit block or item"
                 },
                 {
-                    "Key": "P",
+                    "Key": "F2",
                     "Action": "take screenshot"
+                },
+                {
+                    "Key": "H",
+                    "Action": "Open help"
                 },
                 {
                     "Key": "T",
@@ -2492,6 +2496,10 @@
                 {
                     "Key": "F10",
                     "Action": "Toggle touch controls"
+                },
+                {
+                    "Key": "F8",
+                    "Action": "Release/capture mouse"
                 },
                 {
                     "Key": "F3",

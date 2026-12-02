@@ -1,0 +1,32 @@
+<CanvasWidget xmlns="runtime-namespace:Game.Widgets" Size="Infinity, Infinity" ClampToBounds="true"
+              IsHitTestVisible="true">
+    <RectangleWidget FillColor="8, 10, 14, 196" OutlineColor="0, 0, 0, 0"/>
+    <StackPanelWidget Direction="Vertical">
+        <CanvasWidget Name="PhotoStage" Size="Infinity, Infinity" Margin="20, 14">
+            <CanvasWidget Name="PhotoFrame" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <BevelledRectangleWidget DirectionalLight="0" AmbientLight="1" BevelSize="0" RoundingRadius="16"
+                                         RoundingCount="8" CenterColor="0, 0, 0, 0" BevelColor="0, 0, 0, 0"
+                                         ShadowColor="0, 0, 0, 150" ShadowSize="14"/>
+                <BevelledRectangleWidget DirectionalLight="0" AmbientLight="1" BevelSize="2" RoundingRadius="16"
+                                         RoundingCount="8" CenterColor="0, 0, 0, 0" BevelColor="255, 255, 255, 145"
+                                         ShadowColor="0, 0, 0, 0"/>
+            </CanvasWidget>
+        </CanvasWidget>
+        <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" Margin="0, 10">
+            <CanvasWidget Name="SaveButtonContainer" Size="64, 64">
+                <BevelledRectangleWidget Name="SaveCircle" DirectionalLight="0" AmbientLight="1" BevelSize="1.5"
+                                         RoundingRadius="32" RoundingCount="12" CenterColor="36, 138, 60, 155"
+                                         BevelColor="150, 240, 170, 175" ShadowColor="0, 0, 0, 110" ShadowSize="6"/>
+                <ClickableWidget Name="SaveButton"/>
+            </CanvasWidget>
+            <CanvasWidget Size="36, 0"/>
+            <CanvasWidget Name="DiscardButtonContainer" Size="64, 64">
+                <BevelledRectangleWidget Name="DiscardCircle" DirectionalLight="0" AmbientLight="1" BevelSize="1.5"
+                                         RoundingRadius="32" RoundingCount="12" CenterColor="24, 28, 36, 155"
+                                         BevelColor="255, 255, 255, 145" ShadowColor="0, 0, 0, 110" ShadowSize="6"/>
+                <ClickableWidget Name="DiscardButton"/>
+            </CanvasWidget>
+        </StackPanelWidget>
+        <CanvasWidget Size="0, 10"/>
+    </StackPanelWidget>
+</CanvasWidget>

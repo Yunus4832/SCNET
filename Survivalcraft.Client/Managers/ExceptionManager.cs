@@ -1,5 +1,3 @@
-using Engine.Input;
-
 namespace Game.Managers;
 
 public static class ExceptionManager
@@ -39,10 +37,5 @@ public static class ExceptionManager
         }
 
         return text;
-    }
-
-    public static bool CheckContinueKey()
-    {
-        return Keyboard.IsKeyDown(Key.F12) || Keyboard.IsKeyDown(Key.Back);
     }
 }

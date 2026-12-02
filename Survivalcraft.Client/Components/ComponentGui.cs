@@ -94,6 +94,8 @@ public class ComponentGui : Component, IUpdateable, IDrawable
 
     private ButtonWidget _photoButtonWidget = null!;
 
+    private ScreenshotPreviewWidget? _screenshotPreviewWidget;
+
     private ButtonWidget _precipitationButtonWidget = null!;
 
     private ContainerWidget _rightControlsContainerWidget = null!;
@@ -148,7 +150,10 @@ public class ComponentGui : Component, IUpdateable, IDrawable
               76f
             : 64f;
 
+    public bool HasScreenshotPreview => _screenshotPreviewWidget != null;
+
     public bool IsGameInputCaptured =>
+        HasScreenshotPreview ||
         ModalPanelWidget is IGameInputCapturingWidget ||
         DialogsManager.HasDialogs(
             ComponentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget
@@ -352,6 +357,7 @@ public class ComponentGui : Component, IUpdateable, IDrawable
     {
         if (WorldRuntimeContext.For(Project).HasPresentation)
         {
+            _screenshotPreviewWidget?.Dismiss();
             ShortInventoryWidget.AssignComponents(null);
         }
 
@@ -365,6 +371,7 @@ public class ComponentGui : Component, IUpdateable, IDrawable
             return;
         }
 
+        _screenshotPreviewWidget?.Dismiss();
         ModalPanelWidget = null;
         ShortInventoryWidget.AssignComponents(null);
     }
@@ -660,6 +667,11 @@ public class ComponentGui : Component, IUpdateable, IDrawable
 
     public void HandleInput()
     {
+        if (HasScreenshotPreview)
+        {
+            return;
+        }
+
         var input = ComponentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GameWidget.Input;
         var playerInput = ComponentCharacter.Entity.FindComponent<ComponentInput>(true)!.PlayerInput;
         var componentRider = ComponentCharacter.ComponentRider;
@@ -700,10 +712,7 @@ public class ComponentGui : Component, IUpdateable, IDrawable
 
         if (playerInput.KeyboardHelp)
         {
-            ScreensManager.SwitchScreen(
-                "HelpTopic",
-                ScreensManager.FindScreen<HelpScreen>("Help", true)!.GetTopic(HelpTopic.KeyboardId)
-            );
+            ScreensManager.SwitchScreen("Help");
         }
 
         if (playerInput.TogglePlayerPanel)
@@ -926,25 +935,55 @@ public class ComponentGui : Component, IUpdateable, IDrawable
 
         if (_photoButtonWidget.IsClicked || playerInput.TakeScreenshot)
         {
-            ScreenCaptureManager.CapturePhoto(
-                delegate
+            var guiWidget = ComponentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget;
+
+            void ShowSaveError(Exception _)
+            {
+                if (!WorldRuntimeContext.IsProjectActive(Project))
                 {
-                    DisplaySmallMessage(
-                        Localization.ClientLanguage.Catalog.Get(TypeName, 13),
-                        Color.White,
-                        false,
-                        false
-                    );
-                },
-                delegate
-                {
-                    DisplaySmallMessage(
-                        Localization.ClientLanguage.Catalog.Get(TypeName, 14),
-                        Color.White,
-                        false,
-                        false
-                    );
+                    return;
                 }
+
+                DisplaySmallMessage(
+                    Localization.ClientLanguage.Catalog.Get(TypeName, 14),
+                    Color.White,
+                    false,
+                    false
+                );
+            }
+
+            ScreenCaptureManager.CapturePhoto(
+                screenshot =>
+                {
+                    _screenshotPreviewWidget?.Dismiss();
+                    ScreenshotPreviewWidget? preview = null;
+                    preview = new ScreenshotPreviewWidget(
+                        screenshot,
+                        () =>
+                        {
+                            if (WorldRuntimeContext.IsProjectActive(Project))
+                            {
+                                DisplaySmallMessage(
+                                    Localization.ClientLanguage.Catalog.Get(TypeName, 13),
+                                    Color.White,
+                                    false,
+                                    false
+                                );
+                            }
+                        },
+                        ShowSaveError,
+                        () =>
+                        {
+                            if (ReferenceEquals(_screenshotPreviewWidget, preview))
+                            {
+                                _screenshotPreviewWidget = null;
+                            }
+                        }
+                    );
+                    _screenshotPreviewWidget = preview;
+                    guiWidget.Children.Add(preview);
+                },
+                ShowSaveError
             );
         }
 
