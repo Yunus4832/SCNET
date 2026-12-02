@@ -8,10 +8,6 @@ public struct PlayerInput
 
     public Vector3 SneakMove;
 
-    public Vector3? VrMove;
-
-    public Vector2? VrLook;
-
     public Vector2 CameraLook;
 
     public Vector3 CameraMove;

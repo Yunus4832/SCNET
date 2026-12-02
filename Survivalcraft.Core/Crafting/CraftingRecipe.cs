@@ -4,12 +4,10 @@ namespace Game.Crafting;
 
 public class CraftingRecipe
 {
-    public bool HasMessage => IsDisabledResult || Message != LocalizedText.Empty;
+    public bool HasMessage => Message != LocalizedText.Empty;
 
     public LocalizedText CreateFeedbackText()
     {
-        if (IsDisabledResult) { return new LocalizedText("ComponentMiner", "ItemDisabled", "This item is disabled"); }
-
         return RequiredPlayerLevel > 0f
             ? LocalizedText.Format(
                 Message,
@@ -33,8 +31,6 @@ public class CraftingRecipe
     public bool IsAdHocCraftingRecipe;
 
     public LocalizedText Message = LocalizedText.Empty;
-
-    public bool IsDisabledResult;
 
     public int RemainsCount;
 

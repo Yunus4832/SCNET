@@ -39,12 +39,6 @@ public class WidgetInput(WidgetInputDevice devices = WidgetInputDevice.All)
 
     private bool _useSoftMouseCursor;
 
-    private Vector2? _vrDownPoint;
-
-    private bool _vrDragInProgress;
-
-    private double _vrDragTime;
-
     public bool Any { get; set; }
 
     public bool Ok { get; set; }
@@ -248,16 +242,6 @@ public class WidgetInput(WidgetInputDevice devices = WidgetInputDevice.All)
         }
     }
 
-    public Matrix? VrQuadMatrix { get; set; }
-
-    public bool IsVrCursorVisible
-    {
-        get => field && (Devices & WidgetInputDevice.VrControllers) != 0 && VrManager.IsVrStarted;
-        set;
-    } = true;
-
-    public Vector2 VrCursorPosition { get; set; }
-
     public static WidgetInput EmptyInput { get; } = new(WidgetInputDevice.None);
 
     public Widget? Widget { get; set; }
@@ -420,56 +404,6 @@ public class WidgetInput(WidgetInputDevice devices = WidgetInputDevice.All)
         return false;
     }
 
-    public Vector2 GetVrStickPosition(VrController controller, float deadZone = 0f)
-    {
-        if (!_isCleared && (Devices & WidgetInputDevice.VrControllers) != 0)
-        {
-            return VrManager.GetStickPosition(controller, deadZone);
-        }
-
-        return Vector2.Zero;
-    }
-
-    public Vector2? GetVrTouchpadPosition(VrController controller, float deadZone = 0f)
-    {
-        if (!_isCleared && (Devices & WidgetInputDevice.VrControllers) != 0)
-        {
-            return VrManager.GetTouchpadPosition(controller, deadZone);
-        }
-
-        return null;
-    }
-
-    public float GetVrTriggerPosition(VrController controller, float deadZone = 0f)
-    {
-        if (!_isCleared && (Devices & WidgetInputDevice.VrControllers) != 0)
-        {
-            return VrManager.GetTriggerPosition(controller, deadZone);
-        }
-
-        return 0f;
-    }
-
-    public bool IsVrButtonDown(VrController controller, VrControllerButton button)
-    {
-        if (!_isCleared && (Devices & WidgetInputDevice.VrControllers) != 0)
-        {
-            return VrManager.IsButtonDown(controller, button);
-        }
-
-        return false;
-    }
-
-    public bool IsVrButtonDownOnce(VrController controller, VrControllerButton button)
-    {
-        if (!_isCleared && (Devices & WidgetInputDevice.VrControllers) != 0)
-        {
-            return VrManager.IsButtonDownOnce(controller, button);
-        }
-
-        return false;
-    }
-
     public void Clear()
     {
         _isCleared = true;
@@ -478,8 +412,6 @@ public class WidgetInput(WidgetInputDevice devices = WidgetInputDevice.All)
         _touchCleared = true;
         _padDownPoint = null;
         _padDragInProgress = false;
-        _vrDownPoint = null;
-        _vrDragInProgress = false;
         ClearInput();
     }
 
@@ -507,11 +439,6 @@ public class WidgetInput(WidgetInputDevice devices = WidgetInputDevice.All)
             UpdateInputFromGamepads();
         }
 
-        if ((Devices & WidgetInputDevice.VrControllers) != 0 && VrManager.IsVrStarted)
-        {
-            UpdateInputFromVrControllers();
-        }
-
         if ((Devices & WidgetInputDevice.Touch) != 0)
         {
             UpdateInputFromTouch();
@@ -532,12 +459,6 @@ public class WidgetInput(WidgetInputDevice devices = WidgetInputDevice.All)
             TryGetCursorSubtexture(_padDragInProgress, _padDownPoint.HasValue, out var padCursor))
         {
             DrawCursor(dc, padCursor, PadCursorPosition);
-        }
-
-        if (VrCursorPosition != Vector2.Zero)
-        {
-            dc.CursorPrimitivesRenderer2D.FlatBatch()
-                .QueueDisc(VrCursorPosition, new Vector2(10f, 10f), 0f, Color.White);
         }
     }
 
@@ -914,150 +835,6 @@ public class WidgetInput(WidgetInputDevice devices = WidgetInputDevice.All)
                 _touchCleared = false;
                 _touchDragInProgress = false;
                 _touchHoldInProgress = false;
-            }
-        }
-    }
-
-    public void UpdateInputFromVrControllers()
-    {
-        VrCursorPosition = Vector2.Zero;
-        if (VrQuadMatrix.HasValue)
-        {
-            var value = VrQuadMatrix.Value;
-            var controllerMatrix = VrManager.GetControllerMatrix(VrController.Right);
-            var plane = new Plane(value.Translation, value.Translation + value.Right, value.Translation + value.Up);
-            var ray = new Ray3(controllerMatrix.Translation, controllerMatrix.Forward);
-            var hitDistance = ray.Intersection(plane);
-            if (hitDistance.HasValue)
-            {
-                var v = ray.Position + hitDistance.Value * ray.Direction - value.Translation;
-                if (Widget != null)
-                {
-                    var x = Vector3.Dot(v, Vector3.Normalize(value.Right)) / value.Right.Length() * Widget.ActualSize.X;
-                    var y = (1f - Vector3.Dot(v, Vector3.Normalize(value.Up)) / value.Up.Length()) *
-                            Widget.ActualSize.Y;
-                    VrCursorPosition = Vector2.Transform(new Vector2(x, y), Widget.GlobalTransform);
-                }
-            }
-        }
-
-        if (IsVrButtonDownOnce(VrController.Left, VrControllerButton.TouchpadLeft))
-        {
-            Left = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Left, VrControllerButton.TouchpadRight))
-        {
-            Right = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Left, VrControllerButton.TouchpadUp))
-        {
-            Up = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Left, VrControllerButton.TouchpadDown))
-        {
-            Down = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.TouchpadLeft))
-        {
-            Left = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.TouchpadRight))
-        {
-            Right = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.TouchpadUp))
-        {
-            Up = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.TouchpadDown))
-        {
-            Down = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.Grip))
-        {
-            Back = true;
-            Cancel = true;
-        }
-
-        if (IsVrButtonDownOnce(VrController.Left, VrControllerButton.Touchpad) ||
-            IsVrButtonDownOnce(VrController.Left, VrControllerButton.Trigger) ||
-            IsVrButtonDownOnce(VrController.Right, VrControllerButton.Touchpad) ||
-            IsVrButtonDownOnce(VrController.Right, VrControllerButton.Trigger))
-        {
-            Any = true;
-        }
-
-        if (IsVrCursorVisible && VrCursorPosition != Vector2.Zero)
-        {
-            if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.TouchpadUp))
-            {
-                Scroll = new Vector3(VrCursorPosition, 1f);
-            }
-
-            if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.TouchpadDown))
-            {
-                Scroll = new Vector3(VrCursorPosition, -1f);
-            }
-
-            if (IsVrButtonDown(VrController.Right, VrControllerButton.Trigger))
-            {
-                Press = VrCursorPosition;
-            }
-
-            if (IsVrButtonDownOnce(VrController.Right, VrControllerButton.Trigger))
-            {
-                Ok = true;
-                Tap = VrCursorPosition;
-                _vrDownPoint = VrCursorPosition;
-                _vrDragTime = Time.FrameStartTime;
-            }
-
-            if (!IsVrButtonDown(VrController.Right, VrControllerButton.Trigger) && _vrDownPoint.HasValue)
-            {
-                if (GetVrTriggerPosition(VrController.Left) > 0.5f)
-                {
-                    SpecialClick = new Segment2(_vrDownPoint.Value, VrCursorPosition);
-                }
-                else
-                {
-                    Click = new Segment2(_vrDownPoint.Value, VrCursorPosition);
-                }
-            }
-        }
-
-        if (!IsVrButtonDown(VrController.Right, VrControllerButton.Trigger))
-        {
-            _vrDragInProgress = false;
-            _vrDownPoint = null;
-        }
-
-        if (_vrDragInProgress && VrCursorPosition != Vector2.Zero)
-        {
-            Drag = VrCursorPosition;
-        }
-        else if (IsVrButtonDown(VrController.Right, VrControllerButton.Trigger) && _vrDownPoint.HasValue)
-        {
-            if (Widget != null &&
-                Vector2.Distance(_vrDownPoint.Value, VrCursorPosition) >
-                Configuration.ClientConfiguration.Preferences.MinimumDragDistance * Widget.GlobalScale)
-            {
-                _vrDragInProgress = true;
-                Drag = _vrDownPoint.Value;
-                DragMode = DragMode.AllItems;
-            }
-            else if (Time.FrameStartTime - _vrDragTime >
-                     Configuration.ClientConfiguration.Preferences.MinimumHoldDuration)
-            {
-                Hold = _vrDownPoint.Value;
-                HoldTime = (float)(Time.FrameStartTime - _vrDragTime);
             }
         }
     }

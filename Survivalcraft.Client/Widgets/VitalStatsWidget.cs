@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 
+using Game.Help;
 using Game.Network.Transport;
 
 namespace Game.Widgets;
@@ -136,7 +137,7 @@ public class VitalStatsWidget : CanvasWidget
         var helpScreen = ScreensManager.FindScreen<HelpScreen>("Help", true)!;
         if (_healthLink.IsClicked)
         {
-            var topic = helpScreen.GetTopic("Health");
+            var topic = helpScreen.GetTopic(HelpTopic.HealthId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(
@@ -153,7 +154,7 @@ public class VitalStatsWidget : CanvasWidget
 
         if (_staminaLink.IsClicked)
         {
-            var topic2 = helpScreen.GetTopic("Stamina");
+            var topic2 = helpScreen.GetTopic(HelpTopic.StaminaId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(
@@ -170,7 +171,7 @@ public class VitalStatsWidget : CanvasWidget
 
         if (_foodLink.IsClicked)
         {
-            var topic3 = helpScreen.GetTopic("Hunger");
+            var topic3 = helpScreen.GetTopic(HelpTopic.HungerId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(
@@ -187,7 +188,7 @@ public class VitalStatsWidget : CanvasWidget
 
         if (_sleepLink.IsClicked)
         {
-            var topic4 = helpScreen.GetTopic("Sleep");
+            var topic4 = helpScreen.GetTopic(HelpTopic.SleepId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(
@@ -204,7 +205,7 @@ public class VitalStatsWidget : CanvasWidget
 
         if (_temperatureLink.IsClicked)
         {
-            var topic5 = helpScreen.GetTopic("Temperature");
+            var topic5 = helpScreen.GetTopic(HelpTopic.TemperatureId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(
@@ -221,7 +222,7 @@ public class VitalStatsWidget : CanvasWidget
 
         if (_wetnessLink.IsClicked)
         {
-            var topic6 = helpScreen.GetTopic("Wetness");
+            var topic6 = helpScreen.GetTopic(HelpTopic.WetnessId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(
@@ -306,7 +307,7 @@ public class VitalStatsWidget : CanvasWidget
 
         if (_experienceLink.IsClicked)
         {
-            var topic7 = helpScreen.GetTopic("Levels");
+            var topic7 = helpScreen.GetTopic(HelpTopic.LevelsId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(
@@ -323,7 +324,7 @@ public class VitalStatsWidget : CanvasWidget
 
         if (_insulationLink.IsClicked)
         {
-            var topic8 = helpScreen.GetTopic("Clothing");
+            var topic8 = helpScreen.GetTopic(HelpTopic.ClothingId);
             DialogsManager.ShowDialog(
                 _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
                 new MessageDialog(

@@ -94,7 +94,6 @@ public class GameScreen : Screen
     {
         Input.IsMouseCursorVisible = show;
         Input.IsPadCursorVisible = show;
-        Input.IsVrCursorVisible = show;
     }
 
     private void TryShowAdministrationBootstrap()

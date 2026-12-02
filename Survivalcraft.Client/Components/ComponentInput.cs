@@ -54,8 +54,6 @@ public class ComponentInput : Component, IUpdateable
 
     public bool IsTouchInputActive { get; private set; }
 
-    public bool IsControlledByVr { get; set; }
-
     public bool AllowHandleInput { get; set; } = true;
 
     public IInventory? SplitSourceInventory { get; set; }
@@ -149,7 +147,7 @@ public class ComponentInput : Component, IUpdateable
             SetSplitSourceInventoryAndSlot(null, -1);
         }
 
-        var aimAllowed = IsControlledByVr;
+        var aimAllowed = false;
         if (_playerInput.Aim is { } aim)
         {
             var projected =
@@ -200,11 +198,6 @@ public class ComponentInput : Component, IUpdateable
         Navigation.Cancel("character_disposed");
         ViewControl.Cancel("character_disposed");
         base.Dispose();
-    }
-
-    public Ray3? CalculateVrHandRay()
-    {
-        return null;
     }
 
     public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)

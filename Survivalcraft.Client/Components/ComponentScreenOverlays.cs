@@ -257,10 +257,7 @@ public class ComponentScreenOverlays : Component, IDrawable, IUpdateable
     public void DrawIceOverlay(Camera camera, float factor)
     {
         var viewportSize = camera.ViewportSize;
-        var s = camera.Eye.HasValue ? 1.3f : 1f;
-        var iceCoverage = camera.Eye.HasValue ? MathUtils.Pow(factor, 0.4f) : factor;
-        var v = camera.Eye.HasValue ? viewportSize : new Vector2(1f);
-        var distanceScale = v.Length();
+        const float s = 1f;
         var point = new Point2((int)MathUtils.Round(12f * viewportSize.X / viewportSize.Y), (int)MathUtils.Round(12f));
         if (_iceVertices.Length == 0 || _cellsCount != point)
         {
@@ -313,9 +310,8 @@ public class ComponentScreenOverlays : Component, IDrawable, IUpdateable
         {
             for (var l = 0; l < point.Y; l++)
             {
-                var normalizedDistance = (new Vector2(2 * k / lastCell.X - 1f, 2 * l / lastCell.Y - 1f) * v).Length() /
-                                         distanceScale;
-                if (1f - normalizedDistance + _random.Float(0f, 0.05f) < iceCoverage)
+                var normalizedDistance = new Vector2(2 * k / lastCell.X - 1f, 2 * l / lastCell.Y - 1f).Length();
+                if (1f - normalizedDistance + _random.Float(0f, 0.05f) < factor)
                 {
                     var v4 = _iceVertices[k + l * (point.X + 1)];
                     var v5 = _iceVertices[k + 1 + l * (point.X + 1)];
@@ -341,96 +337,46 @@ public class ComponentScreenOverlays : Component, IDrawable, IUpdateable
     public void DrawFloatingMessage(Camera camera, string message, float factor)
     {
         var font = AssetManager.Get<BitmapFont>("Fonts/Pericles");
-        if (!camera.Eye.HasValue)
-        {
-            var position = camera.ViewportSize / 2f;
-            position.X += 0.07f *
-                          camera.ViewportSize.X *
-                          (float)MathUtils.Sin(1.7300000190734863 * Time.FrameStartTime);
-            position.Y += 0.07f *
-                          camera.ViewportSize.Y *
-                          (float)MathUtils.Cos(1.1200000047683716 * Time.FrameStartTime);
-            var fontBatch2D =
-                PrimitivesRenderer2D.FontBatch(font, 1, DepthStencilState.None, null, BlendState.AlphaBlend);
-            var count = fontBatch2D.TriangleVertices.Count;
-            fontBatch2D.QueueText(
-                message,
-                position,
-                0f,
-                Color.White * factor,
-                TextAnchor.HorizontalCenter | TextAnchor.VerticalCenter,
-                Vector2.One * camera.GameWidget.GlobalScale,
-                Vector2.Zero
-            );
-            fontBatch2D.TransformTriangles(camera.ViewportMatrix, count);
-            fontBatch2D.Flush();
-        }
-        else
-        {
-            var position2 = -4f * Vector3.UnitZ;
-            position2.X += 0.28f * (float)MathUtils.Sin(1.7300000190734863 * Time.FrameStartTime);
-            position2.Y += 0.28f * (float)MathUtils.Cos(1.1200000047683716 * Time.FrameStartTime);
-            var fontBatch3D = PrimitivesRenderer3D.FontBatch(
-                font,
-                1,
-                DepthStencilState.None,
-                RasterizerState.CullNoneScissor,
-                BlendState.AlphaBlend
-            );
-            fontBatch3D.QueueText(
-                message,
-                position2,
-                0.008f * Vector3.UnitX,
-                -0.008f * Vector3.UnitY,
-                Color.White * factor,
-                TextAnchor.HorizontalCenter | TextAnchor.VerticalCenter,
-                Vector2.Zero
-            );
-            fontBatch3D.Flush(camera.ProjectionMatrix);
-        }
+        var position = camera.ViewportSize / 2f;
+        position.X += 0.07f *
+                      camera.ViewportSize.X *
+                      (float)MathUtils.Sin(1.7300000190734863 * Time.FrameStartTime);
+        position.Y += 0.07f *
+                      camera.ViewportSize.Y *
+                      (float)MathUtils.Cos(1.1200000047683716 * Time.FrameStartTime);
+        var fontBatch2D =
+            PrimitivesRenderer2D.FontBatch(font, 1, DepthStencilState.None, null, BlendState.AlphaBlend);
+        var count = fontBatch2D.TriangleVertices.Count;
+        fontBatch2D.QueueText(
+            message,
+            position,
+            0f,
+            Color.White * factor,
+            TextAnchor.HorizontalCenter | TextAnchor.VerticalCenter,
+            Vector2.One * camera.GameWidget.GlobalScale,
+            Vector2.Zero
+        );
+        fontBatch2D.TransformTriangles(camera.ViewportMatrix, count);
+        fontBatch2D.Flush();
     }
 
     public void DrawMessage(Camera camera, string message, float factor)
     {
         var font = AssetManager.Get<BitmapFont>("Fonts/Pericles");
-        if (!camera.Eye.HasValue)
-        {
-            var position = new Vector2(camera.ViewportSize.X / 2f, camera.ViewportSize.Y - 25f);
-            var fontBatch2D =
-                PrimitivesRenderer2D.FontBatch(font, 0, DepthStencilState.None, null, BlendState.AlphaBlend);
-            var count = fontBatch2D.TriangleVertices.Count;
-            fontBatch2D.QueueText(
-                message,
-                position,
-                0f,
-                Color.Gray * factor,
-                TextAnchor.HorizontalCenter | TextAnchor.Bottom,
-                Vector2.One * camera.GameWidget.GlobalScale,
-                Vector2.Zero
-            );
-            fontBatch2D.TransformTriangles(camera.ViewportMatrix, count);
-            fontBatch2D.Flush();
-        }
-        else
-        {
-            var position2 = -4f * Vector3.UnitZ + -0.24f / camera.ProjectionMatrix.M22 * 2f * Vector3.UnitY;
-            var fontBatch3D = PrimitivesRenderer3D.FontBatch(
-                font,
-                0,
-                DepthStencilState.None,
-                RasterizerState.CullNoneScissor,
-                BlendState.AlphaBlend
-            );
-            fontBatch3D.QueueText(
-                message,
-                position2,
-                0.0104f * Vector3.UnitX,
-                -0.0104f * Vector3.UnitY,
-                Color.White * factor,
-                TextAnchor.HorizontalCenter | TextAnchor.VerticalCenter,
-                Vector2.Zero
-            );
-            fontBatch3D.Flush(camera.ProjectionMatrix);
-        }
+        var position = new Vector2(camera.ViewportSize.X / 2f, camera.ViewportSize.Y - 25f);
+        var fontBatch2D =
+            PrimitivesRenderer2D.FontBatch(font, 0, DepthStencilState.None, null, BlendState.AlphaBlend);
+        var count = fontBatch2D.TriangleVertices.Count;
+        fontBatch2D.QueueText(
+            message,
+            position,
+            0f,
+            Color.Gray * factor,
+            TextAnchor.HorizontalCenter | TextAnchor.Bottom,
+            Vector2.One * camera.GameWidget.GlobalScale,
+            Vector2.Zero
+        );
+        fontBatch2D.TransformTriangles(camera.ViewportMatrix, count);
+        fontBatch2D.Flush();
     }
 }

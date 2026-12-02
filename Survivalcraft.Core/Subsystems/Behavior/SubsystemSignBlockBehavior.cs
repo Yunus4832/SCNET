@@ -45,20 +45,7 @@ public class SubsystemSignBlockBehavior : SubsystemBlockBehavior
 
     public SignData? GetSignData(Point3 point)
     {
-        var signData = GetStoredSignData(point);
-        if (signData is null) { return null; }
-
-        var blockedKeywords = _subsystemGameInfo.WorldSettings.KeywordBlocking
-            .Split([';'], StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 0; i < signData.Lines.Length; i++)
-        {
-            foreach (var keyword in blockedKeywords)
-            {
-                signData.Lines[i] = signData.Lines[i].Replace(keyword, "*");
-            }
-        }
-
-        return signData;
+        return GetStoredSignData(point);
     }
 
     public void SetSignData(Point3 point, string[] lines, Color[] colors, string url)

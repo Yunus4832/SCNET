@@ -59,7 +59,7 @@ public sealed class ChunkStateResetPackageTest
                 "_subsystemGameInfo",
                 BindingFlags.Instance | BindingFlags.NonPublic
             )!
-            .SetValue(behavior, new SubsystemGameInfo { WorldSettings = new WorldSettings { KeywordBlocking = "" } });
+            .SetValue(behavior, new SubsystemGameInfo { WorldSettings = new WorldSettings() });
         var stale = new Point3(15, 10, 15);
         var other = new Point3(16, 10, 15);
         string[] lines = ["one", "two", "three", "four"];

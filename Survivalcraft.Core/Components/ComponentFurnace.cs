@@ -343,7 +343,7 @@ public class ComponentFurnace : ComponentInventoryBase, IUpdateable
             PublishRecipeMessage(
                 componentCharacter,
                 craftingRecipe.CreateFeedbackText(),
-                craftingRecipe.IsDisabledResult ? GameMessageTone.Error : GameMessageTone.Normal
+                GameMessageTone.Normal
             );
         }
 

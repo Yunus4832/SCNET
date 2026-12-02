@@ -17,8 +17,6 @@ public class ComponentMiner : Component, IUpdateable
 
     public event Action<int, float>? ToolHintRequested;
 
-    public event Action? ItemDisabled;
-
     public event Action? FriendlyFireRejected;
 
     public event Action<int, Vector3, float>? DigImpact;
@@ -326,16 +324,6 @@ public class ComponentMiner : Component, IUpdateable
 
         value = placingContext.Value;
         var placedContents = Terrain.ExtractContents(value);
-        if (BlockAvailability.IsBlockDisabled(
-                WorldContentBinding.For(Project).Catalog,
-                _subsystemGameInfo.WorldSettings.DisableBlocks,
-                value
-            ))
-        {
-            ItemDisabled?.Invoke();
-            return false;
-        }
-
         if (!WorldContentBinding.For(Project).Catalog.Blocks[placedContents].Placeable)
         {
             return false;

@@ -202,17 +202,7 @@ public sealed class CraftingRecipeCatalog(BlockContentCatalog catalog)
             return null;
         }
 
-        var subsystemGameInfo = terrain.Project.FindSubsystem<SubsystemGameInfo>(true)!;
-        if (!BlockAvailability.IsBlockDisabled(
-                catalog,
-                subsystemGameInfo.WorldSettings.DisableBlocks,
-                craftingRecipe.ResultValue
-            ))
-        {
-            return craftingRecipe;
-        }
-
-        return new CraftingRecipe { IsDisabledResult = true };
+        return craftingRecipe;
     }
 
     public int DecodeResult(string result)

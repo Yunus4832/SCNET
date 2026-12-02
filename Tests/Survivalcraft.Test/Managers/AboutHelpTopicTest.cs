@@ -31,7 +31,7 @@ public sealed class AboutHelpTopicTest
         AssetManager.Initialize();
         using var runtime = GameModRuntime.Start();
         Game.Localization.ClientLanguage.Publish(runtime.Content.CreateLanguageCatalog(culture));
-        var topic = HelpTopic.Create("52", new JsonObject { ["Name"] = "About" });
+        var topic = HelpTopic.Create(HelpTopic.AboutId, new JsonObject());
         var text = topic.Text;
         Assert.Contains(AboutHelpTopic.ShortBuildVersion(VersionsManager.BuildVersion), text);
         Assert.Contains(
@@ -54,9 +54,15 @@ public sealed class AboutHelpTopicTest
         Assert.Contains(RuntimeInformation.ProcessArchitecture.ToString(), text);
         Assert.Contains(AboutHelpTopic.SourceUrl, text);
         Assert.DoesNotContain("[Help:", text);
-        Assert.Equal("[Help:5:value]", HelpTopic.Create("5", new JsonObject { ["Name"] = "Keyboard" }).Text);
-        Assert.Equal("About", Game.Localization.ClientLanguage.Catalog.GetHelpTopic("52", "Name"));
-        Assert.Equal("Disclaimer", Game.Localization.ClientLanguage.Catalog.GetHelpTopic("51", "Name"));
+        Assert.Equal("[Help:controls/keyboard:value]", HelpTopic.Create(HelpTopic.KeyboardId, new JsonObject()).Text);
+        Assert.False(
+            string.IsNullOrWhiteSpace(Game.Localization.ClientLanguage.Catalog.GetHelpTopic(HelpTopic.AboutId, "Title"))
+        );
+        Assert.False(
+            string.IsNullOrWhiteSpace(
+                Game.Localization.ClientLanguage.Catalog.GetHelpTopic(HelpTopic.DisclaimerId, "Title")
+            )
+        );
     }
 
     [Theory]
@@ -64,20 +70,52 @@ public sealed class AboutHelpTopicTest
     [InlineData("en-US")]
     [InlineData("pt-PT")]
     [InlineData("ru-RU")]
-    public void AdmissionAndIdentityHelpFollowP2PInEveryLanguage(string culture)
+    public void NamespaceGroupedHelpOrderAndBindingsAreValidInEveryLanguage(string culture)
     {
         AssetManager.Initialize();
         using var runtime = GameModRuntime.Start();
         Game.Localization.ClientLanguage.Publish(runtime.Content.CreateLanguageCatalog(culture));
         var topics = (JsonObject)Game.Localization.ClientLanguage.Catalog.KeyWords["Help"]!;
-        var ordered = topics.OrderBy(pair => HelpTopic.DisplayOrder(pair.Key)).ToArray();
-        Assert.Equal("7", ordered[0].Key);
-        Assert.Equal(["52", "51"], ordered.TakeLast(2).Select(pair => pair.Key));
-        var names = ordered.Select(pair => (string?)pair.Value?["Name"]).ToArray();
-        var p2p = Array.IndexOf(names, "P2P");
+        var list = topics
+            .Select(pair => HelpTopic.Create(pair.Key, (JsonObject)pair.Value!))
+            .ToList();
+        list.Add(HelpTopic.Create("scnet.territory/territory_stone", new JsonObject()));
+        list.Sort(HelpTopic.Compare);
+
+        var ids = list.Select(topic => topic.Id).ToArray();
+        Assert.Equal("controls/touch", ids[0]);
+        Assert.Equal([HelpTopic.AboutId, HelpTopic.DisclaimerId], ids.TakeLast(2));
+
+        var modIndex = Array.IndexOf(ids, "scnet.territory/territory_stone");
+        var lastCraftingIndex = Array.FindLastIndex(
+            ids,
+            id => id.StartsWith("crafting/", StringComparison.Ordinal)
+        );
+        var firstMultiplayerIndex = Array.FindIndex(
+            ids,
+            id => id.StartsWith("multiplayer/", StringComparison.Ordinal)
+        );
+        Assert.True(modIndex > lastCraftingIndex && modIndex < firstMultiplayerIndex);
+
+        var p2p = Array.IndexOf(ids, "multiplayer/p2p");
         Assert.True(p2p >= 0);
-        Assert.Equal(["P2P", "Admission", "PlayerIdentity"], names.Skip(p2p).Take(3));
-        foreach (var key in new[] { "49", "50" })
+        Assert.Equal(
+            ["multiplayer/p2p", "multiplayer/admission", "multiplayer/player_identity"],
+            ids.Skip(p2p).Take(3)
+        );
+
+        foreach (var id in new[] { HelpTopic.KeyboardId, HelpTopic.GamepadId })
+        {
+            var bindings = HelpTopic.Create(id, new JsonObject()).Bindings;
+            Assert.NotEmpty(bindings);
+            foreach (var binding in bindings)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(binding.Key));
+                Assert.False(string.IsNullOrWhiteSpace(binding.Action));
+            }
+        }
+
+        foreach (var key in new[] { "multiplayer/admission", "multiplayer/player_identity" })
         {
             Assert.False(
                 string.IsNullOrWhiteSpace(Game.Localization.ClientLanguage.Catalog.GetHelpTopic(key, "Title"))
@@ -99,9 +137,9 @@ public sealed class AboutHelpTopicTest
         using var runtime = GameModRuntime.Start();
         Game.Localization.ClientLanguage.Publish(runtime.Content.CreateLanguageCatalog(culture));
         var topics = (JsonObject)Game.Localization.ClientLanguage.Catalog.KeyWords["Help"]!;
-        foreach (var (key, topic) in topics)
+        foreach (var (key, _) in topics)
         {
-            if (topic?["Name"]?.GetValue<string>() is "Keyboard" or "Gamepad")
+            if (key is HelpTopic.KeyboardId or HelpTopic.GamepadId)
             {
                 continue;
             }

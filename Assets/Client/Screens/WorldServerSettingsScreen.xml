@@ -86,32 +86,6 @@
                             </UniformSpacingPanelWidget>
 
                             <UniformSpacingPanelWidget Direction="Horizontal" VerticalAlignment="Center" Margin="0, 3">
-                                <ClickableTextRowWidget Name="DisableBlocksLabel" HorizontalAlignment="Far"
-                                                        VerticalAlignment="Center"
-                                                        Text="[WorldServerSettingsScreen:DisableBlocks]"
-                                                        TextHorizontalAlignment="Far" Color="255, 255, 255"
-                                                        Margin="20, 0"/>
-                                <CanvasWidget VerticalAlignment="Center" Size="310, 50" Margin="20, 5">
-                                    <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
-                                    <TextBoxWidget Name="DisableBlocks" Size="310, 50" VerticalAlignment="Center"
-                                                   MaximumLength="16" Margin="10, 0"/>
-                                </CanvasWidget>
-                            </UniformSpacingPanelWidget>
-
-                            <UniformSpacingPanelWidget Direction="Horizontal" VerticalAlignment="Center" Margin="0, 3">
-                                <ClickableTextRowWidget Name="KeywordBlockingLabel" HorizontalAlignment="Far"
-                                                        VerticalAlignment="Center"
-                                                        Text="[WorldServerSettingsScreen:KeywordBlocking]"
-                                                        TextHorizontalAlignment="Far" Color="255, 255, 255"
-                                                        Margin="20, 0"/>
-                                <CanvasWidget VerticalAlignment="Center" Size="310, 50" Margin="20, 5">
-                                    <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
-                                    <TextBoxWidget Name="KeywordBlocking" Size="310, 50" VerticalAlignment="Center"
-                                                   MaximumLength="16" Margin="10, 0"/>
-                                </CanvasWidget>
-                            </UniformSpacingPanelWidget>
-
-                            <UniformSpacingPanelWidget Direction="Horizontal" VerticalAlignment="Center" Margin="0, 3">
                                 <CanvasWidget Size="Infinity, 58" HorizontalAlignment="Far"
                                               VerticalAlignment="Center" Margin="20, 0">
                                     <LabelWidget Text="[WorldServerSettingsScreen:P2PTitle]"

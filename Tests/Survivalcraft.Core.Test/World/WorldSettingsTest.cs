@@ -40,7 +40,7 @@ public class WorldSettingsTest
     [Fact]
     public void RulesPersistStateButDoNotOwnHostingKeys()
     {
-        var settings = new WorldSettings { Name = "World", TimeOfYear = 0.75f, KeywordBlocking = "one;two" };
+        var settings = new WorldSettings { Name = "World", TimeOfYear = 0.75f };
         var values = new ValuesDictionary();
         settings.Save(values, false);
         foreach (var key in new[] { "RunServer", "P2P", "ServerIdentityAddress" })
@@ -51,7 +51,6 @@ public class WorldSettingsTest
         var loaded = new WorldSettings();
         loaded.Load(values);
         Assert.Equal(0.75f, loaded.TimeOfYear);
-        Assert.Equal(settings.KeywordBlocking, loaded.KeywordBlocking);
         Assert.Equal(settings.MaxOnlinePlayerCount, loaded.MaxOnlinePlayerCount);
     }
 

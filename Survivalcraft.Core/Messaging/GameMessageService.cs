@@ -30,12 +30,11 @@ public sealed class GameMessageService(Project project)
         var runtime = WorldRuntimeContext.For(_project);
         if (runtime.IsClosed) { return; }
 
-        var normalizedMessage = Normalize(message);
         var recipientList = recipients?.Distinct().ToArray();
-        QueueMessage(normalizedMessage, recipientList);
+        QueueMessage(message, recipientList);
         if (includePublisher && runtime.IsAuthority)
         {
-            Insert(normalizedMessage);
+            Insert(message);
         }
     }
 
@@ -59,22 +58,6 @@ public sealed class GameMessageService(Project project)
     {
         ArgumentNullException.ThrowIfNull(message);
         QueueMessage(message, recipients, except);
-    }
-
-    public GameMessage Normalize(GameMessage message)
-    {
-        if (message.Kind is not GameMessageKind.Chat)
-        {
-            return message;
-        }
-
-        var text = message.Content.PlainText;
-        var blockedKeywords = _project.FindSubsystem<SubsystemGameInfo>(true)!
-            .WorldSettings.KeywordBlocking
-            .Split([';'], StringSplitOptions.RemoveEmptyEntries);
-        text = blockedKeywords.Aggregate(text, (current, keyword) => current.Replace(keyword, "*"));
-
-        return message with { Content = MessageContent.Plain(text) };
     }
 
     private void Insert(GameMessage message)

@@ -344,10 +344,6 @@ public class CharacterScreen : Screen
                                           (GamePad.IsConnected(3)
                                               ? ""
                                               : Localization.ClientLanguage.Catalog.Get(_typeName, 9)),
-            WidgetInputDevice.VrControllers => Localization.ClientLanguage.Catalog.Get(_typeName, 11) +
-                                               (VrManager.IsVrAvailable
-                                                   ? ""
-                                                   : Localization.ClientLanguage.Catalog.Get(_typeName, 9)),
             _ => Localization.ClientLanguage.Catalog.Get(_typeName, 10)
         };
     }

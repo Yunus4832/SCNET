@@ -3,6 +3,7 @@ using EntitySystem.TemplatesDatabase;
 
 using Game.Commands;
 using Game.Commands.BuiltIn;
+using Game.Help;
 using Game.Network.Transport;
 using Game.Platforms;
 
@@ -32,8 +33,6 @@ public class ComponentGui : Component, IUpdateable, IDrawable
 
     private ButtonWidget _fogButtonWidget = null!;
 
-    private GamepadHelpDialog? _gamepadHelpDialog;
-
     private bool _gamepadHelpMessageShown;
 
     private ButtonWidget _helpButtonWidget = null!;
@@ -44,8 +43,6 @@ public class ComponentGui : Component, IUpdateable, IDrawable
     private bool? _hudSafeAreaEnabled;
 
     private ButtonWidget _inventoryButtonWidget = null!;
-
-    private KeyboardHelpDialog? _keyboardHelpDialog;
 
     private bool _keyboardHelpMessageShown;
 
@@ -369,7 +366,6 @@ public class ComponentGui : Component, IUpdateable, IDrawable
         }
 
         ModalPanelWidget = null;
-        _keyboardHelpDialog = null;
         ShortInventoryWidget.AssignComponents(null);
     }
 
@@ -704,18 +700,10 @@ public class ComponentGui : Component, IUpdateable, IDrawable
 
         if (playerInput.KeyboardHelp)
         {
-            _keyboardHelpDialog ??= new KeyboardHelpDialog();
-            if (_keyboardHelpDialog.ParentWidget != null)
-            {
-                DialogsManager.HideDialog(_keyboardHelpDialog);
-            }
-            else
-            {
-                DialogsManager.ShowDialog(
-                    ComponentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
-                    _keyboardHelpDialog
-                );
-            }
+            ScreensManager.SwitchScreen(
+                "HelpTopic",
+                ScreensManager.FindScreen<HelpScreen>("Help", true)!.GetTopic(HelpTopic.KeyboardId)
+            );
         }
 
         if (playerInput.TogglePlayerPanel)
@@ -726,22 +714,10 @@ public class ComponentGui : Component, IUpdateable, IDrawable
 
         if (playerInput.GamepadHelp)
         {
-            if (_gamepadHelpDialog == null)
-            {
-                _gamepadHelpDialog = new GamepadHelpDialog();
-            }
-
-            if (_gamepadHelpDialog.ParentWidget != null)
-            {
-                DialogsManager.HideDialog(_gamepadHelpDialog);
-            }
-            else
-            {
-                DialogsManager.ShowDialog(
-                    ComponentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GuiWidget,
-                    _gamepadHelpDialog
-                );
-            }
+            ScreensManager.SwitchScreen(
+                "HelpTopic",
+                ScreensManager.FindScreen<HelpScreen>("Help", true)!.GetTopic(HelpTopic.GamepadId)
+            );
         }
 
         if (_helpButtonWidget.IsClicked)
@@ -943,8 +919,7 @@ public class ComponentGui : Component, IUpdateable, IDrawable
             }
         }
 
-        if (!ComponentCharacter.Entity.FindComponent<ComponentInput>(true)!.IsControlledByVr &&
-            (_cameraButtonWidget.IsClicked || playerInput.SwitchCameraMode))
+        if (_cameraButtonWidget.IsClicked || playerInput.SwitchCameraMode)
         {
             ChangeCameraMode();
         }

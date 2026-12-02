@@ -41,7 +41,7 @@ public class ComponentAimingSights : Component, IUpdateable, IDrawable
             if (IsSightsVisible)
             {
                 var subtexture = TextureAtlasManager.GetSubtexture("Textures/Atlas/Sights");
-                var s = !camera.Eye.HasValue ? 8f : 2.5f;
+                const float s = 8f;
                 var v = _sightsPosition + _sightsDirection * 50f;
                 var vector = Vector3.Normalize(Vector3.Cross(_sightsDirection, Vector3.UnitY));
                 var v2 = Vector3.Normalize(Vector3.Cross(_sightsDirection, vector));
@@ -66,8 +66,7 @@ public class ComponentAimingSights : Component, IUpdateable, IDrawable
                 texturedBatch3D.TransformTriangles(camera.ViewMatrix, count);
             }
 
-            if (!camera.Eye.HasValue &&
-                !camera.UsesMovementControls &&
+            if (!camera.UsesMovementControls &&
                 !IsSightsVisible &&
                 (Configuration.ClientConfiguration.Preferences.LookControlMode == LookControlMode.SplitTouch ||
                  !_componentCharacter.Entity.FindComponent<ComponentInput>(true)!.IsTouchInputActive))

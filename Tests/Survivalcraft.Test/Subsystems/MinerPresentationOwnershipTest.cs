@@ -17,7 +17,7 @@ public sealed class MinerPresentationOwnershipTest
 {
     private static readonly string[] _eventNames =
     [
-        "ToolLevelRequired", "ToolHintRequested", "ItemDisabled", "FriendlyFireRejected", "DigImpact", "BlockDug",
+        "ToolLevelRequired", "ToolHintRequested", "FriendlyFireRejected", "DigImpact", "BlockDug",
         "BlockPlaced", "MeleeSwing"
     ];
 

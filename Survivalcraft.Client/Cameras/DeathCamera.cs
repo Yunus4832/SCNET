@@ -6,8 +6,6 @@ public class DeathCamera(GameWidget gameWidget) : BasePerspectiveCamera(gameWidg
 
     private Vector3 _position;
 
-    private float _vrDeltaYaw;
-
     public override bool UsesMovementControls => false;
 
     public override bool IsEntityControlEnabled => false;
@@ -18,16 +16,6 @@ public class DeathCamera(GameWidget gameWidget) : BasePerspectiveCamera(gameWidg
         var vector = GameWidget.Target?.ComponentBody.BoundingBox.Center() ?? _position;
         _bestPosition = FindBestCameraPosition(vector, 6f);
         SetupPerspectiveCamera(_position, vector - _position, Vector3.UnitY);
-        if (GameWidget.Target is not ComponentCharacter character ||
-            character.Entity.FindComponent<ComponentInput>()?.IsControlledByVr != true ||
-            !_bestPosition.HasValue)
-        {
-            return;
-        }
-
-        var cameraRotation = Matrix.CreateWorld(Vector3.Zero, vector - _bestPosition.Value, Vector3.UnitY)
-            .ToYawPitchRoll();
-        _vrDeltaYaw = cameraRotation.X - VrManager.HmdMatrixYpr.X;
     }
 
     public override void Update(float dt)
@@ -43,16 +31,7 @@ public class DeathCamera(GameWidget gameWidget) : BasePerspectiveCamera(gameWidg
             _position += 1.5f * dt * (_bestPosition.Value - _position);
         }
 
-        if (!Eye.HasValue)
-        {
-            SetupPerspectiveCamera(_position, v - _position, Vector3.UnitY);
-            return;
-        }
-
-        var identity = Matrix.Identity;
-        identity.Translation = _position;
-        identity.OrientationMatrix = VrManager.HmdMatrix * Matrix.CreateRotationY(_vrDeltaYaw);
-        SetupPerspectiveCamera(identity.Translation, identity.Forward, identity.Up);
+        SetupPerspectiveCamera(_position, v - _position, Vector3.UnitY);
     }
 
     public Vector3 FindBestCameraPosition(Vector3 targetPosition, float distance)

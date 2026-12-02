@@ -3,18 +3,6 @@ namespace Game.Inventories;
 /// <summary>定义物品栏转移规则，由权威端执行，独立于控件和传输层。</summary>
 public static class InventoryOperations
 {
-    public static bool IsItemDisabled(IInventory inventory, int value)
-    {
-        return inventory.Project is null ||
-               inventory.Project.IsDisposed ||
-               WorldRuntimeContext.For(inventory.Project).IsClosed ||
-               BlockAvailability.IsBlockDisabled(
-                   WorldContentBinding.For(inventory.Project).Catalog,
-                   inventory.Project.FindSubsystem<SubsystemGameInfo>(true)!.WorldSettings.DisableBlocks,
-                   value
-               );
-    }
-
     private static bool ValidSlots(IInventory source, int sourceSlot, IInventory target, int targetSlot)
     {
         return source.Project is not null &&
@@ -26,8 +14,7 @@ public static class InventoryOperations
                targetSlot >= 0 &&
                targetSlot < target.SlotsCount &&
                (!ReferenceEquals(source, target) || sourceSlot != targetSlot) &&
-               source.GetSlotCount(sourceSlot) > 0 &&
-               !IsItemDisabled(source, source.GetSlotValue(sourceSlot));
+               source.GetSlotCount(sourceSlot) > 0;
     }
 
     public static int GetMoveCount(IInventory source, int sourceSlot, IInventory target, int targetSlot, int count)

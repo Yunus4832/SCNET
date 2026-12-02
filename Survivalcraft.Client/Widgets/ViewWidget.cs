@@ -181,7 +181,7 @@ public class ViewWidget : TouchInputWidget, IDragTargetWidget
     public void DrawToScreen(DrawContext dc)
     {
         var camera = GameWidget.ActiveCamera;
-        camera.PrepareForDrawing(null);
+        camera.PrepareForDrawing();
         var renderTarget = Display.RenderTarget;
         SetupScalingRenderTarget();
         try

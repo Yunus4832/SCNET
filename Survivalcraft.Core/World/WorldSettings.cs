@@ -1,5 +1,3 @@
-using System.Xml;
-
 using EntitySystem.TemplatesDatabase;
 
 using Game.Terrains.Generation;
@@ -27,8 +25,6 @@ public class WorldSettings
     public float CreativeReach = 7.5f;
 
     public float DaySpeed = 1f;
-
-    public string DisableBlocks = string.Empty;
 
     public EnvironmentBehaviorMode EnvironmentBehaviorMode;
 
@@ -58,9 +54,7 @@ public class WorldSettings
 
     public bool IsFriendlyFireEnabled = true;
 
-    public string KeywordBlocking = string.Empty;
-
-    public ushort MaxOnlinePlayerCount { get; set => field = Math.Min(value, MaximumOnlinePlayerCount); } = 20;
+    public ushort MaxOnlinePlayerCount { get => field; set => field = Math.Min(value, MaximumOnlinePlayerCount); } = 20;
 
     public string Name = string.Empty;
 
@@ -138,13 +132,10 @@ public class WorldSettings
         AreSupernaturalCreaturesEnabled = valuesDictionary.GetValue("AreSupernaturalCreaturesEnabled", true);
         IsFriendlyFireEnabled = valuesDictionary.GetValue("IsFriendlyFireEnabled", true);
         Generator = TerrainGeneratorSettings.Load(valuesDictionary);
-        KeywordBlocking = valuesDictionary.GetValue("KeywordBlocking", string.Empty);
-        KeywordBlocking = XmlConvert.DecodeName(KeywordBlocking);
         DaySpeed = valuesDictionary.GetValue("DaySpeed", 1f);
         RecoverFactor = valuesDictionary.GetValue("RecoverFactor", 1f);
         MaxOnlinePlayerCount = valuesDictionary.GetValue("MaxOnlinePlayerCount", MaxOnlinePlayerCount);
         BlocksTextureName = valuesDictionary.GetValue("BlockTextureName", string.Empty);
-        DisableBlocks = valuesDictionary.GetValue("DisableBlocks", DisableBlocks);
         Palette = new WorldPalette(valuesDictionary.GetValue("Palette", new ValuesDictionary()));
         RandomSpawnPosition = valuesDictionary.GetValue("RandomSpawnPosition", RandomSpawnPosition);
     }
@@ -169,7 +160,6 @@ public class WorldSettings
         valuesDictionary.SetValue("AreAdventureSurvivalMechanicsEnabled", AreAdventureSurvivalMechanicsEnabled);
         valuesDictionary.SetValue("AreSupernaturalCreaturesEnabled", AreSupernaturalCreaturesEnabled);
         valuesDictionary.SetValue("IsFriendlyFireEnabled", IsFriendlyFireEnabled);
-        valuesDictionary.SetValue("KeywordBlocking", XmlConvert.EncodeName(KeywordBlocking));
         if (!liveModifiableParametersOnly)
         {
             valuesDictionary.SetValue("WorldSeedString", Seed);
@@ -180,7 +170,6 @@ public class WorldSettings
         valuesDictionary.SetValue("BlockTextureName", BlocksTextureName);
         valuesDictionary.SetValue("Palette", Palette.Save());
         valuesDictionary.SetValue("MaxOnlinePlayerCount", MaxOnlinePlayerCount);
-        valuesDictionary.SetValue("DisableBlocks", DisableBlocks);
         valuesDictionary.SetValue("RandomSpawnPosition", RandomSpawnPosition);
     }
 }

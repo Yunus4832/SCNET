@@ -44,10 +44,6 @@ public class WorldServerSettingsScreen : Screen
 
     private readonly SliderWidget _daySpeedSlider;
 
-    private readonly TextBoxWidget _disableBlocks;
-
-    private readonly TextBoxWidget _keywordBlocking;
-
     private readonly LabelWidget _descriptionLabel;
 
     private readonly (ClickableTextRowWidget Label, string DescriptionName)[] _descriptionBindings;
@@ -123,8 +119,6 @@ public class WorldServerSettingsScreen : Screen
         _maxPlayersSlider.MaxValue = WorldSettings.MaximumOnlinePlayerCount;
         _daySpeedSlider = Children.Find<SliderWidget>("DaySpeed")!;
         _recoverySpeedSlider = Children.Find<SliderWidget>("RecoverySpeed")!;
-        _disableBlocks = Children.Find<TextBoxWidget>("DisableBlocks")!;
-        _keywordBlocking = Children.Find<TextBoxWidget>("KeywordBlocking")!;
         _descriptionLabel = Children.Find<LabelWidget>("Description")!;
         _descriptionBindings =
         [
@@ -132,12 +126,8 @@ public class WorldServerSettingsScreen : Screen
             CreateDescriptionBinding("MaxPlayersLabel", "MaxPlayers"),
             CreateDescriptionBinding("DaySpeedLabel", "DaySpeed"),
             CreateDescriptionBinding("RecoverySpeedLabel", "RecoverySpeed"),
-            CreateDescriptionBinding("DisableBlocksLabel", "DisableBlocks"),
-            CreateDescriptionBinding("RandomSpawnPositionLabel", "RandomSpawnPosition"),
-            CreateDescriptionBinding("KeywordBlockingLabel", "KeywordBlocking")
+            CreateDescriptionBinding("RandomSpawnPositionLabel", "RandomSpawnPosition")
         ];
-
-        _disableBlocks.MaximumLength = int.MaxValue;
     }
 
     public override void Enter(object[] parameters)
@@ -166,8 +156,6 @@ public class WorldServerSettingsScreen : Screen
         _maxPlayersSlider.Value = _worldSettings.MaxOnlinePlayerCount;
         _daySpeedSlider.Value = NormalizeDaySpeed(_worldSettings.DaySpeed);
         _recoverySpeedSlider.Value = NormalizeRecoverySpeed(_worldSettings.RecoverFactor);
-        _disableBlocks.Text = _worldSettings.DisableBlocks;
-        _keywordBlocking.Text = _worldSettings.KeywordBlocking;
         _p2pName.Text = string.IsNullOrEmpty(_hosting.P2P.Name) ? _worldSettings.Name : _hosting.P2P.Name;
         _p2pDescription.Text = _hosting.P2P.Description;
         _descriptionLabel.Text = GetText("DefaultDescription");
@@ -511,8 +499,6 @@ public class WorldServerSettingsScreen : Screen
             Name = _p2pName.Text.Trim(), Description = _p2pDescription.Text
         };
         _worldSettings.MaxOnlinePlayerCount = (ushort)MathUtils.Round(_maxPlayersSlider.Value);
-        _worldSettings.DisableBlocks = _disableBlocks.Text;
-        _worldSettings.KeywordBlocking = _keywordBlocking.Text;
 
         _worldSettings.DaySpeed = _daySpeedSlider.Value;
         _worldSettings.RecoverFactor = _recoverySpeedSlider.Value;

@@ -73,7 +73,7 @@ public sealed class SignPresentationOwnershipTest
         using var fixture = new Fixture();
         var point = new Point3(1, 64, 1);
         fixture.SetText(point, "blocked");
-        Assert.Equal("*", fixture.Signs.GetSignData(point)!.Lines[0]);
+        Assert.Equal("blocked", fixture.Signs.GetSignData(point)!.Lines[0]);
         var projected = (string[])fixture.Cache[point]!.GetType().GetField("Lines")!.GetValue(fixture.Cache[point])!;
         Assert.Equal("blocked", projected[0]);
         var stored = fixture.Signs.GetStoredSignData(point)!;
@@ -109,18 +109,16 @@ public sealed class SignPresentationOwnershipTest
     }
 
     [Fact]
-    public void FactRemovalEventsAreIdempotentAndModerationDoesNotMutateStoredText()
+    public void FactRemovalEventsAreIdempotent()
     {
         var signs = new SubsystemSignBlockBehavior();
-        var info = new SubsystemGameInfo { WorldSettings = new WorldSettings { KeywordBlocking = "blocked" } };
+        var info = new SubsystemGameInfo { WorldSettings = new WorldSettings() };
         SetInfo(signs, info);
         var point = new Point3(-1, 64, -1);
         var changed = new List<Point3>();
         signs.SignDataChanged += changed.Add;
-        signs.SetSignData(point, ["blocked", "", "", ""], [Color.White, Color.White, Color.White, Color.White], "");
-        Assert.Equal("*", signs.GetSignData(point)!.Lines[0]);
-        info.WorldSettings.KeywordBlocking = string.Empty;
-        Assert.Equal("blocked", signs.GetSignData(point)!.Lines[0]);
+        signs.SetSignData(point, ["sign text", "", "", ""], [Color.White, Color.White, Color.White, Color.White], "");
+        Assert.Equal("sign text", signs.GetSignData(point)!.Lines[0]);
         signs.ClearChunkState(new Point2(-1, -1));
         signs.ClearChunkState(new Point2(-1, -1));
         Assert.Equal(new[] { point, point }, changed);
@@ -138,7 +136,7 @@ public sealed class SignPresentationOwnershipTest
 
         public Fixture()
         {
-            var info = new SubsystemGameInfo { WorldSettings = new WorldSettings { KeywordBlocking = "blocked" } };
+            var info = new SubsystemGameInfo { WorldSettings = new WorldSettings() };
             _project.AddSubsystem(info);
             _project.AddSubsystem(Signs);
             SetInfo(Signs, info);

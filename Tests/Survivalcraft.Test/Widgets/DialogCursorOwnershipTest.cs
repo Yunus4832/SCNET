@@ -12,7 +12,7 @@ public sealed class DialogCursorOwnershipTest
         var input = new WidgetInput
         {
             UseSoftMouseCursor = true,
-            IsMouseCursorVisible = false, IsPadCursorVisible = false, IsVrCursorVisible = false
+            IsMouseCursorVisible = false, IsPadCursorVisible = false
         };
         var host = new CanvasWidget { WidgetsHierarchyInput = input };
         Widget.LayoutWidgetsHierarchy(host, new Vector2(400, 300));

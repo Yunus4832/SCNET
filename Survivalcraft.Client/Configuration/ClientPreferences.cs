@@ -10,8 +10,6 @@ public sealed class ClientPreferences
 
     public int VisibilityRange { get; set; } = 128;
 
-    public bool UseVr { get; set; }
-
     public float UIScale { get; set; } = 1f;
 
     public ResolutionMode ResolutionMode { get; set; } = ResolutionMode.High;

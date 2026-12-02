@@ -42,20 +42,9 @@ public abstract class BasePerspectiveCamera(GameWidget gameWidget) : Camera(game
     {
         get
         {
-            if (_viewMatrix.HasValue)
-            {
-                return _viewMatrix.Value;
-            }
-
-            if (!Eye.HasValue)
+            if (!_viewMatrix.HasValue)
             {
                 _viewMatrix = Matrix.CreateLookAt(_viewPosition, _viewPosition + _viewDirection, _viewUp);
-            }
-            else
-            {
-                var eyeToHeadTransform = VrManager.GetEyeToHeadTransform(Eye.Value);
-                _viewMatrix = Matrix.CreateLookAt(_viewPosition, _viewPosition + _viewDirection, _viewUp) *
-                              Matrix.Invert(eyeToHeadTransform);
             }
 
             return _viewMatrix.Value;
@@ -83,7 +72,7 @@ public abstract class BasePerspectiveCamera(GameWidget gameWidget) : Camera(game
             {
                 _projectionMatrix = CalculateBaseProjectionMatrix();
                 var viewWidget = GameWidget.ViewWidget;
-                if (!viewWidget.ScalingRenderTargetSize.HasValue && !Eye.HasValue)
+                if (!viewWidget.ScalingRenderTargetSize.HasValue)
                 {
                     _projectionMatrix *=
                         MatrixUtils.CreateScaleTranslation(
@@ -112,24 +101,17 @@ public abstract class BasePerspectiveCamera(GameWidget gameWidget) : Camera(game
         {
             if (!_screenProjectionMatrix.HasValue)
             {
-                if (!Eye.HasValue)
-                {
-                    var size = Window.Size;
-                    var viewWidget = GameWidget.ViewWidget;
-                    _screenProjectionMatrix = CalculateBaseProjectionMatrix() *
-                                              MatrixUtils.CreateScaleTranslation(
-                                                  0.5f * viewWidget.ActualSize.X,
-                                                  -0.5f * viewWidget.ActualSize.Y,
-                                                  viewWidget.ActualSize.X / 2f,
-                                                  viewWidget.ActualSize.Y / 2f
-                                              ) *
-                                              viewWidget.GlobalTransform *
-                                              MatrixUtils.CreateScaleTranslation(2f / size.X, -2f / size.Y, -1f, 1f);
-                }
-                else
-                {
-                    _screenProjectionMatrix = CalculateBaseProjectionMatrix();
-                }
+                var size = Window.Size;
+                var viewWidget = GameWidget.ViewWidget;
+                _screenProjectionMatrix = CalculateBaseProjectionMatrix() *
+                                          MatrixUtils.CreateScaleTranslation(
+                                              0.5f * viewWidget.ActualSize.X,
+                                              -0.5f * viewWidget.ActualSize.Y,
+                                              viewWidget.ActualSize.X / 2f,
+                                              viewWidget.ActualSize.Y / 2f
+                                          ) *
+                                          viewWidget.GlobalTransform *
+                                          MatrixUtils.CreateScaleTranslation(2f / size.X, -2f / size.Y, -1f, 1f);
             }
 
             return _screenProjectionMatrix.Value;
@@ -178,15 +160,10 @@ public abstract class BasePerspectiveCamera(GameWidget gameWidget) : Camera(game
             }
             else
             {
-                _viewportSize = !Eye.HasValue
-                    ? new Vector2(
-                        viewWidget.ActualSize.X * viewWidget.GlobalTransform.Right.Length(),
-                        viewWidget.ActualSize.Y * viewWidget.GlobalTransform.Up.Length()
-                    )
-                    : (Vector2?)new Vector2(
-                        VrManager.VrRenderTarget?.Width ?? 0,
-                        VrManager.VrRenderTarget?.Height ?? 0
-                    );
+                _viewportSize = new Vector2(
+                    viewWidget.ActualSize.X * viewWidget.GlobalTransform.Right.Length(),
+                    viewWidget.ActualSize.Y * viewWidget.GlobalTransform.Up.Length()
+                );
             }
 
             return _viewportSize.Value;
@@ -202,26 +179,19 @@ public abstract class BasePerspectiveCamera(GameWidget gameWidget) : Camera(game
                 return _viewportMatrix.Value;
             }
 
-            if (!Eye.HasValue)
+            var viewWidget = GameWidget.ViewWidget;
+            if (viewWidget.ScalingRenderTargetSize.HasValue)
             {
-                var viewWidget = GameWidget.ViewWidget;
-                if (viewWidget.ScalingRenderTargetSize.HasValue)
-                {
-                    _viewportMatrix = Matrix.Identity;
-                }
-                else
-                {
-                    var identity = Matrix.Identity;
-                    identity.Right = Vector3.Normalize(viewWidget.GlobalTransform.Right);
-                    identity.Up = Vector3.Normalize(viewWidget.GlobalTransform.Up);
-                    identity.Forward = viewWidget.GlobalTransform.Forward;
-                    identity.Translation = viewWidget.GlobalTransform.Translation;
-                    _viewportMatrix = identity;
-                }
+                _viewportMatrix = Matrix.Identity;
             }
             else
             {
-                _viewportMatrix = Matrix.Identity;
+                var identity = Matrix.Identity;
+                identity.Right = Vector3.Normalize(viewWidget.GlobalTransform.Right);
+                identity.Up = Vector3.Normalize(viewWidget.GlobalTransform.Up);
+                identity.Forward = viewWidget.GlobalTransform.Forward;
+                identity.Translation = viewWidget.GlobalTransform.Translation;
+                _viewportMatrix = identity;
             }
 
             return _viewportMatrix.Value;
@@ -252,9 +222,9 @@ public abstract class BasePerspectiveCamera(GameWidget gameWidget) : Camera(game
         }
     }
 
-    public override void PrepareForDrawing(VrEye? eye)
+    public override void PrepareForDrawing()
     {
-        base.PrepareForDrawing(eye);
+        base.PrepareForDrawing();
         _viewMatrix = null;
         _invertedViewMatrix = null;
         _projectionMatrix = null;
@@ -276,11 +246,6 @@ public abstract class BasePerspectiveCamera(GameWidget gameWidget) : Camera(game
 
     private Matrix CalculateBaseProjectionMatrix()
     {
-        if (Eye.HasValue)
-        {
-            return VrManager.GetProjectionMatrix(Eye.Value, 0.1f, 2048f);
-        }
-
         var baseFieldOfView = 80f * Configuration.ClientConfiguration.Preferences.ViewAngle;
         var viewWidget = GameWidget.ViewWidget;
         var aspectRatio = viewWidget.ActualSize.X / viewWidget.ActualSize.Y;

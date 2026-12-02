@@ -220,17 +220,15 @@ internal static class PlayerAndMessageCommandHandlers
 
         var messages = context.Project!
             .FindSubsystem<SubsystemMessages>(true)!.Service;
-        var message = messages.Normalize(
-            GameMessage.Chat(
-                command.Channel,
-                new MessageSender(
-                    subject.Address,
-                    subject.DisplayName,
-                    actor?.CharacterId,
-                    actor?.Name ?? string.Empty
-                ),
-                text
-            )
+        var message = GameMessage.Chat(
+            command.Channel,
+            new MessageSender(
+                subject.Address,
+                subject.DisplayName,
+                actor?.CharacterId,
+                actor?.Name ?? string.Empty
+            ),
+            text
         );
         messages.Receive(message);
 

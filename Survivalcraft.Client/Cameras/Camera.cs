@@ -6,8 +6,6 @@ public abstract class Camera(GameWidget gameWidget)
 {
     public GameWidget GameWidget { get; set; } = gameWidget;
 
-    public VrEye? Eye { get; set; }
-
     public abstract Vector3 ViewPosition { get; }
 
     public abstract Vector3 ViewDirection { get; }
@@ -40,17 +38,7 @@ public abstract class Camera(GameWidget gameWidget)
 
     public Vector3 WorldToScreen(Vector3 worldPoint, Matrix worldMatrix)
     {
-        if (!Eye.HasValue)
-        {
-            return new Viewport(0, 0, Window.Size.X, Window.Size.Y).Project(
-                worldPoint,
-                ScreenProjectionMatrix,
-                ViewMatrix,
-                worldMatrix
-            );
-        }
-
-        return new Viewport(0, 0, (int)ViewportSize.X, (int)ViewportSize.Y).Project(
+        return new Viewport(0, 0, Window.Size.X, Window.Size.Y).Project(
             worldPoint,
             ScreenProjectionMatrix,
             ViewMatrix,
@@ -60,17 +48,7 @@ public abstract class Camera(GameWidget gameWidget)
 
     public Vector3 ScreenToWorld(Vector3 screenPoint, Matrix worldMatrix)
     {
-        if (!Eye.HasValue)
-        {
-            return new Viewport(0, 0, Window.Size.X, Window.Size.Y).Unproject(
-                screenPoint,
-                ScreenProjectionMatrix,
-                ViewMatrix,
-                worldMatrix
-            );
-        }
-
-        return new Viewport(0, 0, (int)ViewportSize.X, (int)ViewportSize.Y).Unproject(
+        return new Viewport(0, 0, Window.Size.X, Window.Size.Y).Unproject(
             screenPoint,
             ScreenProjectionMatrix,
             ViewMatrix,
@@ -84,8 +62,7 @@ public abstract class Camera(GameWidget gameWidget)
 
     public abstract void Update(float dt);
 
-    public virtual void PrepareForDrawing(VrEye? eye)
+    public virtual void PrepareForDrawing()
     {
-        Eye = eye;
     }
 }

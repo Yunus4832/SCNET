@@ -2,12 +2,15 @@ using System.Text.Json.Nodes;
 using System.Xml.Linq;
 
 using Game.Help;
+using Game.Localization;
 
 namespace Game.Screens;
 
 public class HelpScreen : Screen
 {
     private readonly ButtonWidget _bestiaryButton;
+
+    private LanguageCatalog? _loadedCatalog;
 
     private Screen? _previousScreen;
 
@@ -26,71 +29,66 @@ public class HelpScreen : Screen
         _bestiaryButton = Children.Find<ButtonWidget>("BestiaryButton")!;
         _topicsList.ItemWidgetFactory = delegate(object item)
         {
-            var helpTopic3 = (HelpTopic)item;
+            var helpTopic = (HelpTopic)item;
             var node2 = AssetManager.Get<XElement>("Widgets/HelpTopicItem");
             var obj = (ContainerWidget)LoadWidget(this, node2, null);
-            obj.Children.Find<LabelWidget>("HelpTopicItem.Title")!.Text = helpTopic3.Title;
+            obj.Children.Find<LabelWidget>("HelpTopicItem.Title")!.Text = helpTopic.Title;
             return obj;
         };
         _topicsList.ItemClicked += delegate(object item)
         {
-            if (item is HelpTopic helpTopic2)
+            if (item is HelpTopic helpTopic)
             {
-                ShowTopic(helpTopic2);
+                ShowTopic(helpTopic);
             }
         };
         LoadTopics();
     }
 
+    private void EnsureTopicsLoaded()
+    {
+        if (!ReferenceEquals(_loadedCatalog, Localization.ClientLanguage.Catalog))
+        {
+            LoadTopics();
+        }
+    }
+
     private void LoadTopics()
     {
-        if (Localization.ClientLanguage.Catalog.KeyWords["Help"] is not JsonObject kvs)
+        var catalog = Localization.ClientLanguage.Catalog;
+        _loadedCatalog = catalog;
+        _topics.Clear();
+        _topicsList.ClearItems();
+        if (catalog.KeyWords["Help"] is not JsonObject kvs)
         {
             return;
         }
 
-        foreach (var (key, item) in kvs.OrderBy(pair => HelpTopic.DisplayOrder(pair.Key))
-                     .ThenBy(pair => pair.Key, StringComparer.Ordinal))
+        var loaded = new List<HelpTopic>();
+        foreach (var (key, item) in kvs)
         {
-            if (item is not JsonObject item3)
+            if (item is not JsonObject itemObject)
             {
                 continue;
             }
 
-            if (item3.TryGetPropertyValue("DisabledPlatforms", out var disabledPlatformsNode))
+            var helpTopic = HelpTopic.Create(key, itemObject);
+            if (!string.IsNullOrEmpty(helpTopic.Id) && _topics.TryAdd(helpTopic.Id, helpTopic))
             {
-                var disabledPlatforms = disabledPlatformsNode?.ToString() ?? string.Empty;
-                if (disabledPlatforms.Split([","], StringSplitOptions.None)
-                        .FirstOrDefault(s => string.Equals(
-                                s.Trim(),
-                                Platforms.ClientPlatform.Kind.ToString(),
-                                StringComparison.CurrentCultureIgnoreCase
-                            )
-                        ) ==
-                    null)
-                {
-                    continue;
-                }
+                loaded.Add(helpTopic);
             }
+        }
 
-            var helpTopic = HelpTopic.Create(key, item3);
-            if (!string.IsNullOrEmpty(helpTopic.Name))
-            {
-                if (!_topics.TryAdd(helpTopic.Name, helpTopic))
-                {
-                    Log.Error(
-                        $"Duplicate help topic name \"{helpTopic.Name}\". Topic \"{helpTopic.Key}\" was skipped."
-                    );
-                    continue;
-                }
-            }
-
+        loaded.Sort(HelpTopic.Compare);
+        foreach (var helpTopic in loaded)
+        {
             _topicsList.AddItem(helpTopic);
         }
     }
 
     public override void Enter(object[] parameters)
     {
+        EnsureTopicsLoaded();
         if (ScreensManager.PreviousScreen != ScreensManager.FindScreen<Screen>("HelpTopic") &&
             ScreensManager.PreviousScreen != ScreensManager.FindScreen<Screen>("Recipaedia") &&
             ScreensManager.PreviousScreen != ScreensManager.FindScreen<Screen>("Bestiary"))
@@ -122,24 +120,14 @@ public class HelpScreen : Screen
         }
     }
 
-    public HelpTopic GetTopic(string name)
+    public HelpTopic GetTopic(string id)
     {
-        return _topics[name];
+        EnsureTopicsLoaded();
+        return _topics[id];
     }
 
     private void ShowTopic(HelpTopic helpTopic)
     {
-        if (helpTopic.Name == "Keyboard")
-        {
-            DialogsManager.ShowDialog(null, new KeyboardHelpDialog());
-        }
-        else if (helpTopic.Name == "Gamepad")
-        {
-            DialogsManager.ShowDialog(null, new GamepadHelpDialog());
-        }
-        else
-        {
-            ScreensManager.SwitchScreen("HelpTopic", helpTopic);
-        }
+        ScreensManager.SwitchScreen("HelpTopic", helpTopic);
     }
 }

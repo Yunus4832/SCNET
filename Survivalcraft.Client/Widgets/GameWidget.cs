@@ -63,11 +63,6 @@ public class GameWidget : CanvasWidget
                 throw new InvalidOperationException("Invalid camera.");
             }
 
-            if (!IsCameraAllowed(value))
-            {
-                value = FindCamera<FppCamera>()!;
-            }
-
             if (value == _activeCamera)
             {
                 return;
@@ -383,7 +378,6 @@ public class GameWidget : CanvasWidget
         if (!input.IsPadCursorVisible) { input.PadCursorPosition = center; }
 
         input.IsPadCursorVisible = true;
-        input.IsVrCursorVisible = true;
     }
 
     private WidgetInputDevice DetermineInputDevices()
@@ -549,20 +543,5 @@ public class GameWidget : CanvasWidget
         var blinking = message.Kind is GameMessageKind.Sign ||
                        message.Tone is GameMessageTone.Error or GameMessageTone.Warning;
         return new GameMessageToastStyle(message.Tone, blinking, blinking);
-    }
-
-    private bool IsCameraAllowed(Camera camera)
-    {
-        if (!(CharacterData.ComponentCharacter?.Entity.FindComponent<ComponentInput>(true)!.IsControlledByVr ?? false))
-        {
-            return true;
-        }
-
-        if (camera is not FppCamera && camera is not LoadingCamera)
-        {
-            return camera is DeathCamera;
-        }
-
-        return true;
     }
 }

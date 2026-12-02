@@ -15,7 +15,7 @@ public sealed class PreferenceOwnershipTest
     {
         var document = SettingsManager.WriteSettings();
         var names = document.Elements("Setting").Select(element => (string)element.Attribute("Name")!).ToArray();
-        Assert.Equal(59, names.Length);
+        Assert.Equal(58, names.Length);
         Assert.Contains(nameof(HostPreferences.ConsoleLanguageType), names);
         Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal("Survivalcraft.Client", typeof(ClientPreferences).Assembly.GetName().Name);

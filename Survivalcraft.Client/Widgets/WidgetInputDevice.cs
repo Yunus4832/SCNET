@@ -21,7 +21,5 @@ public enum WidgetInputDevice
 
     Gamepads = 0x78,
 
-    VrControllers = 0x80,
-
-    All = 0xFF
+    All = 0x7F
 }

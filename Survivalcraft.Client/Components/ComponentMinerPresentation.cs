@@ -52,7 +52,6 @@ public sealed class ComponentMinerPresentation : Component
 
         _miner.ToolLevelRequired += OnToolLevelRequired;
         _miner.ToolHintRequested += OnToolHintRequested;
-        _miner.ItemDisabled += OnItemDisabled;
         _miner.FriendlyFireRejected += OnFriendlyFireRejected;
         _miner.DigImpact += OnDigImpact;
         _miner.BlockDug += OnBlockDug;
@@ -67,7 +66,6 @@ public sealed class ComponentMinerPresentation : Component
 
         _miner.ToolLevelRequired -= OnToolLevelRequired;
         _miner.ToolHintRequested -= OnToolHintRequested;
-        _miner.ItemDisabled -= OnItemDisabled;
         _miner.FriendlyFireRejected -= OnFriendlyFireRejected;
         _miner.DigImpact -= OnDigImpact;
         _miner.BlockDug -= OnBlockDug;
@@ -128,13 +126,6 @@ public sealed class ComponentMinerPresentation : Component
         Notify(text, Color.White, true, true);
         _lastToolHintTime = Time.FrameStartTime;
     }
-
-    private void OnItemDisabled() => Notify(
-        Localization.ClientLanguage.Catalog.Get(ComponentMiner.Name, "ItemDisabled"),
-        Color.Red,
-        false,
-        true
-    );
 
     private void OnFriendlyFireRejected()
     {

@@ -616,24 +616,6 @@ public class InventorySlotWidget : CanvasWidget, IDragTargetWidget
         return false;
     }
 
-    private static bool RejectDisabledItem(IInventory inventory, int slot)
-    {
-        if (!InventoryOperations.IsItemDisabled(inventory, inventory.GetSlotValue(slot))) { return false; }
-
-        if (inventory is Component component)
-        {
-            component.Entity.FindComponent<ComponentCharacter>()?.Entity.FindComponent<ComponentGui>(true)!
-                .DisplaySmallMessage(
-                    Localization.ClientLanguage.Catalog.Get(ComponentMiner.Name, "ItemDisabled"),
-                    Color.Red,
-                    false,
-                    true
-                );
-        }
-
-        return true;
-    }
-
     public static bool HandleMoveItem(
         IInventory sourceInventory,
         int sourceSlotIndex,
@@ -642,8 +624,6 @@ public class InventorySlotWidget : CanvasWidget, IDragTargetWidget
         int count
     )
     {
-        if (RejectDisabledItem(sourceInventory, sourceSlotIndex)) { return false; }
-
         var moved = InventoryOperations.GetMoveCount(
             sourceInventory,
             sourceSlotIndex,
@@ -675,8 +655,7 @@ public class InventorySlotWidget : CanvasWidget, IDragTargetWidget
         ComponentCharacter? componentCharacter = null
     )
     {
-        if (RejectDisabledItem(sourceInventory, sourceSlotIndex) ||
-            !InventoryOperations.CanDragDrop(
+        if (!InventoryOperations.CanDragDrop(
                 sourceInventory,
                 sourceSlotIndex,
                 dragMode,

@@ -18,7 +18,7 @@ public sealed class ChunkAttachedStateTest
         var behavior = new SubsystemSignBlockBehavior();
         typeof(SubsystemSignBlockBehavior)
             .GetField("_subsystemGameInfo", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(behavior, new SubsystemGameInfo { WorldSettings = new WorldSettings { KeywordBlocking = "" } });
+            .SetValue(behavior, new SubsystemGameInfo { WorldSettings = new WorldSettings() });
         var departing = new Point3(-1, 70, -16);
         var neighbor = new Point3(0, 70, -16);
         var colors = new[] { Color.White, Color.White, Color.White, Color.White };

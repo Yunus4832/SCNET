@@ -82,7 +82,7 @@ public sealed class SpatialBootstrapStateTest
                 "_subsystemGameInfo",
                 BindingFlags.Instance | BindingFlags.NonPublic
             )!
-            .SetValue(behavior, new SubsystemGameInfo { WorldSettings = new WorldSettings { KeywordBlocking = "" } });
+            .SetValue(behavior, new SubsystemGameInfo { WorldSettings = new WorldSettings() });
         behavior.SetSignData(
             new Point3(1, 2, 3),
             ["one", "two", "three", "four"],

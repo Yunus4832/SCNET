@@ -79,7 +79,7 @@ public sealed class LocalPlayerComponentSchedulingTest
 
     [Theory]
     [InlineData(RuntimeSide.Authority, 0)]
-    [InlineData(RuntimeSide.Client, 5)]
+    [InlineData(RuntimeSide.Client, 4)]
     public void VisualCharacterComponentsAreRegisteredOnlyForPresentation(RuntimeSide side, int expected)
     {
         using var project = new RuntimeTestProject(side);
@@ -87,7 +87,7 @@ public sealed class LocalPlayerComponentSchedulingTest
         project.InitializeSubsystem(update);
         var components = new Component[]
         {
-            new ComponentFirstPersonModel(), new ComponentVrHandsModel(),
+            new ComponentFirstPersonModel(),
             new ComponentAimingSights(), new ComponentScreenOverlays(), new ComponentBlockHighlight()
         };
         foreach (var component in components)
@@ -115,7 +115,6 @@ public sealed class LocalPlayerComponentSchedulingTest
         );
         if (side == RuntimeSide.Authority)
         {
-            ((ComponentVrHandsModel)components[1]).Load(new ValuesDictionary(), null!);
             foreach (var drawable in components.Cast<IDrawable>()) { drawable.Draw(null!, 0); }
         }
     }

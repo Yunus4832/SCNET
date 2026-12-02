@@ -156,7 +156,7 @@ public class ComponentCraftingTable : ComponentInventoryBase
             PublishRecipeMessage(
                 componentCharacter,
                 craftingRecipe.CreateFeedbackText(),
-                craftingRecipe.IsDisabledResult ? GameMessageTone.Error : GameMessageTone.Normal
+                GameMessageTone.Normal
             );
         }
     }

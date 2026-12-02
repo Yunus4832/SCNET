@@ -57,20 +57,6 @@ public sealed class ContentCatalogIsolationTest
         Assert.Throws<InvalidOperationException>(() => restored.Paint(1));
     }
 
-    [Fact]
-    public void DisabledBlocksResolveAgainstTheSuppliedWorld()
-    {
-        using var first = new WorldCatalogScope();
-        using var second = new WorldCatalogScope(RuntimeSide.Client);
-        first.Catalog.Blocks[3].CraftingId = "scoped";
-        second.Catalog.Blocks[4].CraftingId = "scoped";
-        var settings = new WorldSettings { DisableBlocks = "scoped:0" };
-
-        Assert.True(BlockAvailability.IsBlockDisabled(first.Catalog, settings.DisableBlocks, 3));
-        Assert.False(BlockAvailability.IsBlockDisabled(second.Catalog, settings.DisableBlocks, 3));
-        Assert.True(BlockAvailability.IsBlockDisabled(second.Catalog, settings.DisableBlocks, 4));
-    }
-
     private static ModDescriptor Descriptor(int marker)
     {
         return new ModDescriptor(new ModManifest("test", "Paint", "1.0.0"), () => new PaintMod(marker));

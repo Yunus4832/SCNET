@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Engine.Graphics;
 
 using Game.Application;
+using Game.Help;
 
 namespace Game.Dialogs;
 
@@ -588,7 +589,13 @@ public class GameMenuDialog : Dialog
                 list.Add(
                     new Tuple<string, Action>(
                         Localization.ClientLanguage.Catalog.Get(_typeName, 90),
-                        delegate { DialogsManager.ShowDialog(ParentWidget, new KeyboardHelpDialog()); }
+                        delegate
+                        {
+                            ScreensManager.SwitchScreen(
+                                "HelpTopic",
+                                ScreensManager.FindScreen<HelpScreen>("Help", true)!.GetTopic(HelpTopic.KeyboardId)
+                            );
+                        }
                     )
                 );
             }
@@ -598,7 +605,13 @@ public class GameMenuDialog : Dialog
                 list.Add(
                     new Tuple<string, Action>(
                         Localization.ClientLanguage.Catalog.Get(_typeName, 91),
-                        delegate { DialogsManager.ShowDialog(ParentWidget, new GamepadHelpDialog()); }
+                        delegate
+                        {
+                            ScreensManager.SwitchScreen(
+                                "HelpTopic",
+                                ScreensManager.FindScreen<HelpScreen>("Help", true)!.GetTopic(HelpTopic.GamepadId)
+                            );
+                        }
                     )
                 );
             }
