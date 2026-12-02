@@ -52,17 +52,6 @@ public sealed class ModEntry : IMod
         TerritoryProtection.Register(context);
         TerritoryCommands.Register(context);
         context.Network.OnMessage(
-            TerritoryMessages.ProjectileHit,
-            message =>
-            {
-                if (!message.IsServer && message.Runtime.HasPresentation)
-                {
-                    message.Project?.FindSubsystem<TerritorySubsystem>()
-                        ?.ReceiveProjectileHit(message.Read<TerritoryProjectileHit>());
-                }
-            }
-        );
-        context.Network.OnMessage(
             TerritoryMessages.AccessRequest,
             message =>
             {

@@ -46,11 +46,7 @@ public sealed class TerritorySubsystem : Subsystem, IUpdateable
 
     public IReadOnlyCollection<TerritoryAccessRequest> IncomingRequests => _incomingRequests.Values;
 
-    public event Action<TerritoryProjectileHit>? ProjectileHitReceived;
-
     public event Action<ComponentCharacter, string, Territory?>? ProtectionNoticeRequested;
-
-    public void ReceiveProjectileHit(TerritoryProjectileHit hit) => ProjectileHitReceived?.Invoke(hit);
 
     public bool RequestProtectionNotice(ComponentCharacter character, string key, Territory? territory)
     {
@@ -287,24 +283,6 @@ public sealed class TerritorySubsystem : Subsystem, IUpdateable
         }
     }
 
-
-    public void PublishProjectileHit(TerritoryProjectileHit hit)
-    {
-        if (!Runtime.IsAuthority || Runtime.IsClosed) { return; }
-
-        var recipients = Project.FindSubsystem<SubsystemNetworkInterest>(true)!
-            .GetObserversWithin(new Engine.Core.Mathematics.Vector2(hit.X, hit.Z), 32f).ToArray();
-        if (recipients.Length == 0) { return; }
-
-        _network?.Send(
-            Runtime,
-            TerritoryMessages.ProjectileHit,
-            hit,
-            PackageAudience.To(recipients),
-            ClientState.ProjectLoaded
-        );
-    }
-
     public void BindNetwork(IModNetwork network)
     {
         _network = network;
@@ -350,7 +328,6 @@ public sealed class TerritorySubsystem : Subsystem, IUpdateable
     public override void Dispose()
     {
         DetachNetwork();
-        ProjectileHitReceived = null;
         ProtectionNoticeRequested = null;
         AccessRequests.Clear();
         _incomingRequests.Clear();

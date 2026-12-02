@@ -20,8 +20,6 @@ public static class TerritoryMessages
 
     public const string SettingsResult = "settings-result";
 
-    public const string ProjectileHit = "projectile-hit";
-
     public static bool CanChangeSettings(WorldRuntimeContext runtime, WorldConnection? sender, PlayerAddress owner) =>
         !runtime.IsClosed &&
         sender is not null &&

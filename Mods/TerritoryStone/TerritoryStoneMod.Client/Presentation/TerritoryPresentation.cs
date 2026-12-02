@@ -11,7 +11,6 @@ using Game.Managers;
 using Game.Rendering;
 using Game.Screens;
 using Game.Subsystems;
-using Game.Terrains;
 using Game.World;
 
 namespace TerritoryStoneMod.Client.Presentation;
@@ -21,12 +20,6 @@ public sealed class TerritoryPresentation : Subsystem, IDrawable, IUpdateable
     private TerritorySubsystem _territories = null!;
 
     private TerritoryBlockBehavior _behavior = null!;
-
-    private SubsystemTerrain _terrain = null!;
-
-    private SubsystemModelsRenderer? _models;
-
-    private DrawText? _drawText;
 
     private TerritoryBoundaryRenderer? _boundaryRenderer;
 
@@ -50,12 +43,8 @@ public sealed class TerritoryPresentation : Subsystem, IDrawable, IUpdateable
     {
         _territories = Project.FindSubsystem<TerritorySubsystem>(true)!;
         _behavior = Project.FindSubsystem<TerritoryBlockBehavior>(true)!;
-        _terrain = Project.FindSubsystem<SubsystemTerrain>(true)!;
-        _models = Project.FindSubsystem<SubsystemModelsRenderer>(true)!;
-        _territories.ProjectileHitReceived += ShowProjectileHit;
         _territories.ProtectionNoticeRequested += ShowProtectionNotice;
         _behavior.EditRequested += OpenSettings;
-        _behavior.StoneRemoved += RemoveDrawText;
         _subscribed = true;
     }
 
@@ -151,7 +140,6 @@ public sealed class TerritoryPresentation : Subsystem, IDrawable, IUpdateable
         if (_disposed || !player.IsLocallyControlled || !ReferenceEquals(player.Project, Project)) { return; }
 
         var gui = player.Entity.FindComponent<ComponentGui>(true)!;
-        RemoveDrawText();
         var territory = _territories.Store.Territories.FirstOrDefault(item =>
             item.StonePoint == point
         );
@@ -174,38 +162,6 @@ public sealed class TerritoryPresentation : Subsystem, IDrawable, IUpdateable
                 () => gui.ModalPanelWidget = null
             )
             : null;
-    }
-
-    private void ShowProjectileHit(TerritoryProjectileHit hit)
-    {
-        if (_disposed || !WorldRuntimeContext.IsProjectActive(Project) || _models == null || hit.Y is < 0 or > 255)
-        {
-            return;
-        }
-
-        var block = _terrain.Catalog.Blocks[Terrain.ExtractContents(hit.Value)];
-        var ingredient = $"{block.CraftingId}:{Terrain.ExtractData(hit.Value)}";
-        var text = string.Format(
-            Game.Localization.ClientLanguage.Catalog.Get("SubsystemTerritoryBlockBehavior", 5),
-            ingredient
-        );
-        if (_drawText == null)
-        {
-            _drawText = _models.AddDrawText(new Vector3(hit.X, hit.Y, hit.Z) + new Vector3(0.5f), text, Color.White);
-        }
-        else
-        {
-            _drawText.Text = text;
-        }
-    }
-
-    private void RemoveDrawText()
-    {
-        if (_drawText != null)
-        {
-            _models?.RemoveDrawText(_drawText);
-            _drawText = null;
-        }
     }
 
     private void ShowProtectionNotice(ComponentCharacter character, string key, Territory? territory)
@@ -238,10 +194,8 @@ public sealed class TerritoryPresentation : Subsystem, IDrawable, IUpdateable
         _disposed = true;
         if (_subscribed)
         {
-            _territories.ProjectileHitReceived -= ShowProjectileHit;
             _territories.ProtectionNoticeRequested -= ShowProtectionNotice;
             _behavior.EditRequested -= OpenSettings;
-            _behavior.StoneRemoved -= RemoveDrawText;
             _subscribed = false;
         }
 
@@ -249,7 +203,6 @@ public sealed class TerritoryPresentation : Subsystem, IDrawable, IUpdateable
 
         _approvalDialog = null;
         _submittedRequests.Clear();
-        RemoveDrawText();
         _boundaryRenderer?.Dispose();
         _boundaryRenderer = null;
     }
