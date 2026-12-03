@@ -201,6 +201,8 @@ public sealed class AuthenticationCatalogPanel : ServicePanelWidget
     {
         var source = (RegisteredAuthenticationService)item;
         var row = (ContainerWidget)LoadWidget(null, AssetManager.Get<XElement>("Widgets/ServerSourceItem"), null);
+        row.Children.Find<RectangleWidget>("ServerSourceItem.Icon")!.Subtexture =
+            TextureAtlasManager.GetSubtexture("Textures/Atlas/AuthServiceIcon");
         row.Children.Find<LabelWidget>("ServerSourceItem.Name")!.Text = source.Name;
         row.Children.Find<LabelWidget>("ServerSourceItem.Address")!.Text = source.ServiceUrl;
         row.Children.Find<LabelWidget>("ServerSourceItem.State")!.Text =

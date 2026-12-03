@@ -184,17 +184,29 @@ public sealed class OnlineContentScreen : Screen
             AssetManager.Get<XElement>("Widgets/OnlineContentItem"),
             null
         );
+        widget.Children.Find<RectangleWidget>("OnlineContentItem.Icon")!.Subtexture =
+            ContentPackageScreen.GetPackageTypeIcon(content.Type);
         widget.Children.Find<LabelWidget>("OnlineContentItem.Name")!.Text = content.Name;
-        widget.Children.Find<LabelWidget>("OnlineContentItem.Identifier")!.Text = content.Identifier;
         var typeName = GetContentTypeName(content.Type);
-        widget.Children.Find<LabelWidget>("OnlineContentItem.Details")!.Text = latest is null
+        var details = latest is null
             ? typeName
-            : $"{typeName} | {latest.Version} | " +
-              DataSizeFormatter.Format(latest.PackageSize);
-        widget.Children.Find<LabelWidget>("OnlineContentItem.Summary")!.Text = content.Summary ?? string.Empty;
-        widget.Children.Find<LabelWidget>("OnlineContentItem.Sources")!.Text = latest is null
-            ? string.Empty
-            : string.Join(", ", latest.Sources.Select(source => source.RepositoryName).Distinct());
+            : $"{typeName} | {latest.Version} | {DataSizeFormatter.Format(latest.PackageSize)}";
+        if (!string.IsNullOrWhiteSpace(content.Summary))
+        {
+            details += $" | {content.Summary.Trim()}";
+        }
+        else
+        {
+            var sources = latest is null
+                ? string.Empty
+                : string.Join(", ", latest.Sources.Select(source => source.RepositoryName).Distinct());
+            if (!string.IsNullOrEmpty(sources))
+            {
+                details += $" | {sources}";
+            }
+        }
+
+        widget.Children.Find<LabelWidget>("OnlineContentItem.Details")!.Text = details;
         return widget;
     }
 

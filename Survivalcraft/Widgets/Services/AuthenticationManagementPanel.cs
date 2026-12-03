@@ -193,6 +193,8 @@ public sealed class AuthenticationManagementPanel : ServicePanelWidget
     {
         var service = (InstalledAuthenticationService)item;
         var row = (ContainerWidget)LoadWidget(null, AssetManager.Get<XElement>("Widgets/ServerSourceItem"), null);
+        row.Children.Find<RectangleWidget>("ServerSourceItem.Icon")!.Subtexture =
+            TextureAtlasManager.GetSubtexture("Textures/Atlas/AuthServiceIcon");
         row.Children.Find<LabelWidget>("ServerSourceItem.Name")!.Text = service.Endpoint.Description.DisplayName;
         row.Children.Find<LabelWidget>("ServerSourceItem.Address")!.Text = service.Endpoint.BaseUri.AbsoluteUri;
         row.Children.Find<LabelWidget>("ServerSourceItem.State")!.Text = Text(service.Enabled ? "Enabled" : "Disabled");

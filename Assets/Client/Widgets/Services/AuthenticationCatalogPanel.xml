@@ -4,7 +4,7 @@
             <BevelledRectangleWidget Style="{Styles/Area}" />
             <StackPanelWidget Direction="Vertical">
                 <CanvasWidget Size="Infinity, Infinity">
-                    <ListPanelWidget Name="SourceList" Direction="Vertical" Margin="3, 3" ItemSize="76" SelectionColor="10, 70, 0, 90" />
+                    <ListPanelWidget Name="SourceList" Direction="Vertical" Margin="3, 3" ItemSize="56" SelectionColor="10, 70, 0, 90" />
                 </CanvasWidget>
                 <LabelWidget Name="Warnings" Size="Infinity, 32" Margin="8, 0" FontScale="0.6" Color="210, 180, 100" WordWrap="true" IsVisible="false" />
             </StackPanelWidget>

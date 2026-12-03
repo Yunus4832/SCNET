@@ -1,7 +1,9 @@
-<CanvasWidget xmlns="runtime-namespace:Game.Widgets" Size="Infinity, 92">
-  <StackPanelWidget Direction="Vertical" Margin="12, 5">
-    <LabelWidget Name="ContentServerItem.Name" Color="255, 255, 255"/>
-    <LabelWidget Name="ContentServerItem.Summary" Color="220, 220, 220" FontScale="0.65"/>
-    <LabelWidget Name="ContentServerItem.Details" Color="128, 128, 128"/>
-  </StackPanelWidget>
-</CanvasWidget>
+<StackPanelWidget xmlns="runtime-namespace:Game.Widgets" Direction="Horizontal" VerticalAlignment="Center" Margin="0, 0">
+    <RectangleWidget Name="ContentServerItem.Icon" Size="56, 56" Subtexture="{Textures/Atlas/PackageIcon}"
+                     FillColor="255, 255, 255" OutlineColor="0, 0, 0, 0" VerticalAlignment="Center"/>
+    <StackPanelWidget Direction="Vertical" VerticalAlignment="Center" Margin="10, 0">
+        <LabelWidget Name="ContentServerItem.Name" Color="255, 255, 255" Ellipsis="true" MaxLines="1"/>
+        <LabelWidget Name="ContentServerItem.Details" Color="174, 174, 174" FontScale="0.8"
+                     Ellipsis="true" MaxLines="1"/>
+    </StackPanelWidget>
+</StackPanelWidget>

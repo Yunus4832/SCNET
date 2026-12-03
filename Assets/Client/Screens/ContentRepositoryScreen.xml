@@ -7,7 +7,7 @@
         <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center">
             <CanvasWidget Style="{Styles/ScreenContentArea}">
                 <BevelledRectangleWidget Style="{Styles/Area}"/>
-                <ListPanelWidget Name="RepositoryList" Direction="Vertical" Margin="3, 3" ItemSize="76"
+                <ListPanelWidget Name="RepositoryList" Direction="Vertical" Margin="3, 3" ItemSize="56"
                                  SelectionColor="10, 70, 0, 90"/>
                 <LabelWidget Name="Status" HorizontalAlignment="Center" VerticalAlignment="Center"
                              Color="160, 160, 160"/>

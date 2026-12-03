@@ -73,13 +73,33 @@ public sealed class ContentPackageScreen : Screen
                 AssetManager.Get<XElement>("Widgets/ContentServerItem"),
                 null
             );
+            widget.Children.Find<RectangleWidget>("ContentServerItem.Icon")!.Subtexture =
+                GetPackageTypeIcon(package.Type);
             widget.Children.Find<LabelWidget>("ContentServerItem.Name")!.Text =
                 $"{package.Name}  {package.Version}";
-            widget.Children.Find<LabelWidget>("ContentServerItem.Summary")!.Text = package.Summary;
-            widget.Children.Find<LabelWidget>("ContentServerItem.Details")!.Text =
-                $"{package.Type} | {package.Identifier} | {DataSizeFormatter.Format(package.Size)}";
+            var details = $"{package.Type} | {package.Identifier} | {DataSizeFormatter.Format(package.Size)}";
+            if (!string.IsNullOrWhiteSpace(package.Summary))
+            {
+                details += $" | {package.Summary.Trim()}";
+            }
+
+            widget.Children.Find<LabelWidget>("ContentServerItem.Details")!.Text = details;
             return widget;
         };
+    }
+
+    internal static Engine.Graphics.Subtexture GetPackageTypeIcon(ContentPackageType type)
+    {
+        var assetName = type switch
+        {
+            ContentPackageType.Mod => "Textures/Atlas/ModIcon",
+            ContentPackageType.World => "Textures/Atlas/WorldIcon",
+            ContentPackageType.BlocksTexture => "Textures/Atlas/TexturePackIcon",
+            ContentPackageType.CharacterSkin => "Textures/Atlas/CharacterSkinIcon",
+            ContentPackageType.FurniturePack => "Textures/Atlas/FurnitureIcon",
+            _ => "Textures/Atlas/PackageIcon"
+        };
+        return TextureAtlasManager.GetSubtexture(assetName);
     }
 
     public override void Enter(object[] parameters)

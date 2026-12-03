@@ -90,6 +90,8 @@ public sealed class RendezvousManagementPanel : ServicePanelWidget
     {
         var source = (InstalledRendezvousService)item;
         var widget = (ContainerWidget)LoadWidget(null, AssetManager.Get<XElement>("Widgets/ServerSourceItem"), null);
+        widget.Children.Find<RectangleWidget>("ServerSourceItem.Icon")!.Subtexture =
+            TextureAtlasManager.GetSubtexture("Textures/Atlas/RendezvousIcon");
         widget.Children.Find<LabelWidget>("ServerSourceItem.Name")!.Text = source.Name;
         widget.Children.Find<LabelWidget>("ServerSourceItem.Address")!.Text = source.ControlUrl;
         widget.Children.Find<LabelWidget>("ServerSourceItem.State")!.Text = source.IsEnabled

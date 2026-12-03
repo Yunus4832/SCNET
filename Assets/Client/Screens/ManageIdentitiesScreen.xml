@@ -9,7 +9,7 @@
             </StackPanelWidget>
             <CanvasWidget Style="{Styles/ScreenContentArea}">
                 <BevelledRectangleWidget Style="{Styles/Area}"/>
-                <ListPanelWidget Name="Identities" Direction="Vertical" Margin="3, 3" ItemSize="76" SelectionColor="10, 70, 0, 90"/>
+                <ListPanelWidget Name="Identities" Direction="Vertical" Margin="3, 3" ItemSize="56" SelectionColor="10, 70, 0, 90"/>
             </CanvasWidget>
             <ActionPanelWidget Name="Actions" Style="{Styles/ScreenActionPanel}"/>
         </StackPanelWidget>

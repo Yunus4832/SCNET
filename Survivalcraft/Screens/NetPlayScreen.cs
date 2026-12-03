@@ -205,51 +205,23 @@ public sealed class NetPlayScreen : Screen
     {
         if (item is RendezvousRoom room)
         {
-            var row = new StackPanelWidget
-            {
-                Direction = LayoutDirection.Vertical,
-                Margin = new Vector2(12f, 0f),
-                VerticalAlignment = WidgetAlignment.Center
-            };
-            row.Children.Add(
-                new LabelWidget
-                    { Text = room.Summary.Name, FontScale = 0.8f, Ellipsis = true, MaxLines = 1 }
+            var detailsText = $"{room.ServiceName} | {room.Summary.JoinCode} | " +
+                              string.Join(
+                                  " / ",
+                                  room.Summary.ConnectionMethods.Select(method =>
+                                      Text(method == "holePunch" ? "RoomHolePunch" : "RoomRelay")
+                                  )
+                              ) +
+                              $" | {room.Summary.Description}";
+            return CreateServerRow(
+                "Textures/Atlas/WorldIcon",
+                room.Summary.Name,
+                Color.White,
+                detailsText
             );
-            row.Children.Add(
-                new LabelWidget
-                {
-                    Text = $"{room.ServiceName} | {room.Summary.JoinCode} | " +
-                           string.Join(
-                               " / ",
-                               room.Summary.ConnectionMethods.Select(method =>
-                                   Text(method == "holePunch" ? "RoomHolePunch" : "RoomRelay")
-                               )
-                           ) +
-                           $" | {room.Summary.Description}",
-                    FontScale = 0.55f,
-                    Color = new Color(170, 170, 170),
-                    Ellipsis = true,
-                    MaxLines = 1
-                }
-            );
-            return row;
         }
 
         var server = (ServerItem)item;
-        var panel = new StackPanelWidget
-        {
-            Direction = LayoutDirection.Vertical,
-            Margin = new Vector2(12f, 0f),
-            VerticalAlignment = WidgetAlignment.Center
-        };
-        var title = new LabelWidget { FontScale = 0.8f, Ellipsis = true, MaxLines = 1 };
-        var details = new LabelWidget
-        {
-            FontScale = 0.55f,
-            Color = new Color(170, 170, 170),
-            Ellipsis = true,
-            MaxLines = 1
-        };
         var sourceName = GetSourceName(server.SourceKind, server.SourceName);
         if (server.SourceKind == ServerSourceKind.Local)
         {
@@ -257,31 +229,85 @@ public sealed class NetPlayScreen : Screen
         }
 
         var sourceDetails = $"{Text("Source")}: {sourceName}";
+        string titleText;
+        Color titleColor;
+        string serverDetails;
         switch (server.RuntimeStatus.Availability)
         {
             case ServerAvailability.Available:
-                title.Text = $"{server.DisplayName} ({server.RuntimeStatus.PingMilliseconds} ms)";
-                title.Color = Color.LightGreen;
-                details.Text = $"{sourceDetails} | {BuildDetails(server.RuntimeStatus)}";
+                titleText = $"{server.DisplayName} ({server.RuntimeStatus.PingMilliseconds} ms)";
+                titleColor = Color.LightGreen;
+                serverDetails = $"{sourceDetails} | {BuildDetails(server.RuntimeStatus)}";
                 break;
             case ServerAvailability.Checking:
-                title.Text = $"{server.DisplayName} {Text("Loading")}";
-                details.Text = sourceDetails;
+                titleText = $"{server.DisplayName} {Text("Loading")}";
+                titleColor = Color.White;
+                serverDetails = sourceDetails;
                 break;
             case ServerAvailability.Unavailable:
-                title.Text = $"{server.DisplayName} {Text("Unavailable")}";
-                title.Color = Color.LightRed;
-                details.Text = $"{sourceDetails} | {server.Address}";
+                titleText = $"{server.DisplayName} {Text("Unavailable")}";
+                titleColor = Color.LightRed;
+                serverDetails = $"{sourceDetails} | {server.Address}";
                 break;
             default:
-                title.Text = server.DisplayName;
-                details.Text = $"{sourceDetails} | {server.Address}";
+                titleText = server.DisplayName;
+                titleColor = Color.White;
+                serverDetails = $"{sourceDetails} | {server.Address}";
                 break;
         }
 
-        panel.Children.Add(title);
-        panel.Children.Add(details);
-        return panel;
+        return CreateServerRow("Textures/Atlas/WorldIcon", titleText, titleColor, serverDetails);
+    }
+
+    private static Widget CreateServerRow(
+        string iconAsset,
+        string titleText,
+        Color titleColor,
+        string detailsText
+    )
+    {
+        var row = new StackPanelWidget
+        {
+            Direction = LayoutDirection.Horizontal,
+            VerticalAlignment = WidgetAlignment.Center
+        };
+        row.Children.Add(
+            new RectangleWidget
+            {
+                Size = new Vector2(56f, 56f),
+                Subtexture = TextureAtlasManager.GetSubtexture(iconAsset),
+                FillColor = Color.White,
+                OutlineColor = Color.Transparent,
+                VerticalAlignment = WidgetAlignment.Center
+            }
+        );
+        var textPanel = new StackPanelWidget
+        {
+            Direction = LayoutDirection.Vertical,
+            Margin = new Vector2(10f, 0f),
+            VerticalAlignment = WidgetAlignment.Center
+        };
+        textPanel.Children.Add(
+            new LabelWidget
+            {
+                Text = titleText,
+                Color = titleColor,
+                Ellipsis = true,
+                MaxLines = 1
+            }
+        );
+        textPanel.Children.Add(
+            new LabelWidget
+            {
+                Text = detailsText,
+                FontScale = 0.8f,
+                Color = new Color(174, 174, 174),
+                Ellipsis = true,
+                MaxLines = 1
+            }
+        );
+        row.Children.Add(textPanel);
+        return row;
     }
 
     private static string BuildDetails(ServerRuntimeStatus status)

@@ -1,14 +1,17 @@
-<CanvasWidget xmlns="runtime-namespace:Game.Widgets" Size="Infinity, 76">
-    <StackPanelWidget Direction="Horizontal" VerticalAlignment="Center" Margin="14, 0">
-        <CanvasWidget Size="Infinity, 76">
-            <StackPanelWidget Direction="Vertical" VerticalAlignment="Center">
-                <LabelWidget Name="ContentRepositoryItem.Name" FontScale="0.8"/>
-                <LabelWidget Name="ContentRepositoryItem.Address" FontScale="0.55" Color="160, 160, 160"/>
+<CanvasWidget xmlns="runtime-namespace:Game.Widgets" Size="Infinity, 56">
+    <StackPanelWidget Direction="Horizontal" VerticalAlignment="Center">
+        <RectangleWidget Size="56, 56" Subtexture="{Textures/Atlas/RepositoryIcon}" FillColor="255, 255, 255"
+                         OutlineColor="0, 0, 0, 0" VerticalAlignment="Center"/>
+        <CanvasWidget Size="Infinity, 56">
+            <StackPanelWidget Direction="Vertical" VerticalAlignment="Center" Margin="10, 0">
+                <LabelWidget Name="ContentRepositoryItem.Name" Ellipsis="true" MaxLines="1"/>
+                <LabelWidget Name="ContentRepositoryItem.Address" FontScale="0.8" Color="174, 174, 174"
+                             Ellipsis="true" MaxLines="1"/>
             </StackPanelWidget>
         </CanvasWidget>
-        <CanvasWidget Size="150, 76">
+        <CanvasWidget Size="140, 56" Margin="16, 0">
             <LabelWidget Name="ContentRepositoryItem.State" VerticalAlignment="Center" HorizontalAlignment="Far"
-                         FontScale="0.65" Color="180, 180, 180"/>
+                         FontScale="0.8" Color="180, 180, 180" Ellipsis="true" MaxLines="1"/>
         </CanvasWidget>
     </StackPanelWidget>
 </CanvasWidget>

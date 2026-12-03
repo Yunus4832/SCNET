@@ -2,7 +2,7 @@
     <CanvasWidget>
         <CanvasWidget Margin="10, 66">
             <BevelledRectangleWidget Style="{Styles/Area}" />
-            <ListPanelWidget Name="SourceList" Direction="Vertical" Margin="3, 3" ItemSize="76" SelectionColor="10, 70, 0, 90" />
+            <ListPanelWidget Name="SourceList" Direction="Vertical" Margin="3, 3" ItemSize="56" SelectionColor="10, 70, 0, 90" />
             <LabelWidget Name="Status" HorizontalAlignment="Center" VerticalAlignment="Center" Color="160, 160, 160" />
         </CanvasWidget>
         <CanvasWidget Size="Infinity, 56" VerticalAlignment="Near" Margin="10, 2" Name="Filters" HorizontalAlignment="Stretch">
