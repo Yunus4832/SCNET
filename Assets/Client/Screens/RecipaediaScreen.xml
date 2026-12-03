@@ -10,33 +10,13 @@
 
         <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center">
 
-            <CanvasWidget Size="0, 6"/>
+            <CanvasWidget Style="{Styles/ScreenContentArea}">
+                <BevelledRectangleWidget Style="{Styles/Area}"/>
+                <ListPanelWidget Name="BlocksList" Direction="Vertical" Margin="3, 3" ItemSize="70"
+                                 SelectionColor="10, 70, 0, 90"/>
+            </CanvasWidget>
 
-            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
-                <BevelledButtonWidget Style="{Styles/ButtonStyle_ArrowLeft}" Name="PreviousCategory" Margin="20, 0"
-                                      VerticalAlignment="Center"/>
-                <CanvasWidget Size="340, 60" VerticalAlignment="Center">
-                    <LabelWidget Name="Category" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </CanvasWidget>
-                <BevelledButtonWidget Style="{Styles/ButtonStyle_ArrowRight}" Name="NextCategory" Margin="20, 0"
-                                      VerticalAlignment="Center"/>
-            </StackPanelWidget>
-
-            <StackPanelWidget Direction="Vertical">
-                <CanvasWidget Style="{Styles/ScreenContentArea}">
-                    <BevelledRectangleWidget Style="{Styles/Area}"/>
-                    <ListPanelWidget Name="BlocksList" Direction="Vertical" Margin="3, 3" ItemSize="70"
-                                     SelectionColor="10, 70, 0, 90"/>
-                </CanvasWidget>
-            </StackPanelWidget>
-
-            <StackPanelWidget Style="{Styles/ScreenBottomActions}">
-                <BevelledButtonWidget Name="DetailsButton" Style="{Styles/ButtonStyle_310x60}"
-                                      Text="[RecipaediaScreen:1]" HorizontalAlignment="Center"/>
-                <CanvasWidget Size="20, 0"/>
-                <BevelledButtonWidget Name="RecipesButton" Style="{Styles/ButtonStyle_310x60}"
-                                      Text="[RecipaediaScreen:2]" HorizontalAlignment="Center"/>
-            </StackPanelWidget>
+            <ActionPanelWidget Name="Actions" Style="{Styles/ScreenActionPanel}"/>
 
         </StackPanelWidget>
 
