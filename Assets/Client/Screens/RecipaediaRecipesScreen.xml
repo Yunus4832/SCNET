@@ -8,22 +8,28 @@
             <LabelWidget Name="TopBar.Label" Text="[RecipaediaRecipesScreen:0]"/>
         </CanvasWidget>
 
-        <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center">
+        <CanvasWidget Size="Infinity, Infinity">
 
-            <StackPanelWidget Margin="0, 10">
-                <BevelledButtonWidget Style="{Styles/ButtonStyle_ArrowLeft}" Name="PreviousRecipe" Margin="20, 0"
-                                      VerticalAlignment="Center"/>
-                <CanvasWidget Size="Infinity, Infinity" VerticalAlignment="Center">
-                    <CraftingRecipeWidget Name="CraftingRecipe" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          IsVisible="false"/>
-                    <SmeltingRecipeWidget Name="SmeltingRecipe" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          IsVisible="false"/>
-                </CanvasWidget>
-                <BevelledButtonWidget Style="{Styles/ButtonStyle_ArrowRight}" Name="NextRecipe" Margin="20, 0"
-                                      VerticalAlignment="Center"/>
+            <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+                <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
+                    <CircleArrowButtonWidget Name="PreviousRecipe" Direction="Left" VerticalAlignment="Far"
+                                             Margin="48, 120"/>
+                    <CanvasWidget HorizontalAlignment="Center">
+                        <CraftingRecipeWidget Name="CraftingRecipe" HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" IsVisible="false"/>
+                        <SmeltingRecipeWidget Name="SmeltingRecipe" HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" IsVisible="false"/>
+                    </CanvasWidget>
+                    <CircleArrowButtonWidget Name="NextRecipe" Direction="Right" VerticalAlignment="Far"
+                                             Margin="48, 120"/>
+                </StackPanelWidget>
+
+                <CanvasWidget Size="0, 20"/>
+
             </StackPanelWidget>
 
-        </StackPanelWidget>
+        </CanvasWidget>
 
     </StackPanelWidget>
 

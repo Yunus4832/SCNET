@@ -8,42 +8,45 @@
             <LabelWidget Name="TopBar.Label" Text="[RecipaediaDescriptionScreen:1]"/>
         </CanvasWidget>
 
-        <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center">
+        <CanvasWidget Size="Infinity, Infinity">
 
-            <CanvasWidget Size="0, 10"/>
+            <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="80, 0">
 
-            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
-                <CanvasWidget Size="10, 0"/>
-                <BevelledButtonWidget Name="Left" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center"/>
-                <CanvasWidget Size="Infinity, 0"/>
-                <BlockIconWidget Name="Icon" Size="112, 112" VerticalAlignment="Center"/>
-                <CanvasWidget Size="20, 0"/>
-                <LabelWidget Name="Name" VerticalAlignment="Center"/>
-                <CanvasWidget Size="Infinity, 0"/>
-                <BevelledButtonWidget Name="Right" Style="{Styles/ButtonStyle_ArrowRight}" VerticalAlignment="Center"/>
-                <CanvasWidget Size="10, 0"/>
+                <CanvasWidget Size="0, 10"/>
+
+                <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
+                    <BlockIconWidget Name="Icon" Size="112, 112" VerticalAlignment="Center"/>
+                    <CanvasWidget Size="20, 0"/>
+                    <LabelWidget Name="Name" VerticalAlignment="Center"/>
+                </StackPanelWidget>
+
+                <CanvasWidget Size="0, 20"/>
+
+                <ScrollPanelWidget Direction="Vertical">
+                    <LabelWidget Name="Description" WordWrap="true" Margin="10, 0" TextAnchor="HorizontalCenter"
+                                 HorizontalAlignment="Center" VerticalAlignment="Near"/>
+                </ScrollPanelWidget>
+
+                <CanvasWidget Size="0, 20"/>
+
+                <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
+                    <LabelWidget Name="PropertyNames1" Color="128, 128, 128"/>
+                    <CanvasWidget Size="10, 0"/>
+                    <LabelWidget Name="PropertyValues1"/>
+                    <CanvasWidget Size="60, 0"/>
+                    <LabelWidget Name="PropertyNames2" Color="128, 128, 128"/>
+                    <CanvasWidget Size="10, 0"/>
+                    <LabelWidget Name="PropertyValues2"/>
+                </StackPanelWidget>
+
             </StackPanelWidget>
 
-            <CanvasWidget Size="0, 20"/>
+            <CircleArrowButtonWidget Name="Left" Direction="Left" HorizontalAlignment="Near"
+                                     VerticalAlignment="Center" Margin="14, 0"/>
+            <CircleArrowButtonWidget Name="Right" Direction="Right" HorizontalAlignment="Far"
+                                     VerticalAlignment="Center" Margin="14, 0"/>
 
-            <ScrollPanelWidget Direction="Vertical">
-                <LabelWidget Name="Description" WordWrap="true" Margin="10, 0" TextAnchor="HorizontalCenter"
-                             HorizontalAlignment="Center"/>
-            </ScrollPanelWidget>
-
-            <CanvasWidget Size="0, 20"/>
-
-            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" Margin="30, 0">
-                <LabelWidget Name="PropertyNames1" Color="128, 128, 128"/>
-                <CanvasWidget Size="10, 0"/>
-                <LabelWidget Name="PropertyValues1"/>
-                <CanvasWidget Size="60, 0"/>
-                <LabelWidget Name="PropertyNames2" Color="128, 128, 128"/>
-                <CanvasWidget Size="10, 0"/>
-                <LabelWidget Name="PropertyValues2"/>
-            </StackPanelWidget>
-
-        </StackPanelWidget>
+        </CanvasWidget>
 
     </StackPanelWidget>
 

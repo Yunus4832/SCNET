@@ -65,12 +65,12 @@ public class RecipaediaRecipesScreen : Screen
 
         _prevRecipeButton.IsEnabled = _recipeIndex > 0;
         _nextRecipeButton.IsEnabled = _recipeIndex < _craftingRecipes.Count - 1;
-        if (_prevRecipeButton.IsClicked)
+        if ((_prevRecipeButton.IsClicked || Input.Left) && _prevRecipeButton.IsEnabled)
         {
             _recipeIndex = MathUtils.Max(_recipeIndex - 1, 0);
         }
 
-        if (_nextRecipeButton.IsClicked)
+        if ((_nextRecipeButton.IsClicked || Input.Right) && _nextRecipeButton.IsEnabled)
         {
             _recipeIndex = MathUtils.Min(_recipeIndex + 1, _craftingRecipes.Count - 1);
         }
