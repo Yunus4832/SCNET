@@ -41,6 +41,10 @@ public sealed class SelectionDrawerWidget : CanvasWidget
 
     private float? _itemHeight;
 
+    private int _languageRevision = Localization.ClientLanguage.Revision;
+
+    private bool _suppressSelectionChanged;
+
     public SelectionDrawerWidget()
     {
         LoadContents(this, AssetManager.Get<XElement>("Widgets/SelectionDrawerWidget"));
@@ -64,6 +68,11 @@ public sealed class SelectionDrawerWidget : CanvasWidget
         };
         _list.SelectionChanged += () =>
         {
+            if (_suppressSelectionChanged)
+            {
+                return;
+            }
+
             UpdateHeaderText();
             SelectionChanged?.Invoke();
         };
@@ -231,12 +240,14 @@ public sealed class SelectionDrawerWidget : CanvasWidget
 
     public void RefreshItems()
     {
+        _languageRevision = Localization.ClientLanguage.Revision;
         RebuildList();
         UpdateHeaderText();
     }
 
     public void Open()
     {
+        RefreshIfLanguageChanged();
         if (!IsEnabledGlobal || _items.Count == 0)
         {
             return;
@@ -257,6 +268,7 @@ public sealed class SelectionDrawerWidget : CanvasWidget
 
     public override void Update()
     {
+        RefreshIfLanguageChanged();
         if (IsOpen && Input.Back)
         {
             Input.Clear();
@@ -291,6 +303,7 @@ public sealed class SelectionDrawerWidget : CanvasWidget
 
     protected override void MeasureOverride(Vector2 parentAvailableSize)
     {
+        RefreshIfLanguageChanged();
         UpdateVisualState();
         _headerLabel.Color = IsEnabledGlobal ? Color : new Color(112, 112, 112);
         base.MeasureOverride(parentAvailableSize);
@@ -398,18 +411,45 @@ public sealed class SelectionDrawerWidget : CanvasWidget
         };
     }
 
+    private void RefreshIfLanguageChanged()
+    {
+        var revision = Localization.ClientLanguage.Revision;
+        if (_languageRevision == revision)
+        {
+            return;
+        }
+
+        _languageRevision = revision;
+        RebuildList();
+        UpdateHeaderText();
+    }
+
     private void RebuildList()
     {
         var selectedItem = SelectedItem;
-        _list.ClearItems();
-        foreach (var item in _items)
+        _suppressSelectionChanged = true;
+        try
         {
-            _list.AddItem(item);
+            _list.ClearItems();
+            foreach (var item in _items)
+            {
+                _list.AddItem(item);
+            }
+
+            if (selectedItem != null)
+            {
+                _list.SelectedItem = selectedItem;
+            }
+        }
+        finally
+        {
+            _suppressSelectionChanged = false;
         }
 
-        if (selectedItem != null)
+        UpdateHeaderText();
+        if (!Equals(selectedItem, SelectedItem))
         {
-            _list.SelectedItem = selectedItem;
+            SelectionChanged?.Invoke();
         }
     }
 
