@@ -369,18 +369,43 @@ public class LabelWidget : Widget
         var array = Text.Split(['\n'], StringSplitOptions.None);
         const string text = "...";
         var x = Font.MeasureText(text, new Vector2(FontScale), FontSpacing).X;
+        var lineHeight = CalculateLineHeight();
+        var visibleLineCount = MaxLines;
+        if (float.IsFinite(availableHeight) && lineHeight > 0f)
+        {
+            var linesByHeight = MathF.Floor(MathUtils.Max(availableHeight, 0f) / lineHeight);
+            if (linesByHeight < visibleLineCount)
+            {
+                visibleLineCount = (int)linesByHeight;
+            }
+        }
+
+        if (MaxLines > 0)
+        {
+            visibleLineCount = Math.Max(visibleLineCount, 1);
+        }
+
         if (WordWrap)
         {
-            var visibleLineCount = (int)MathUtils.Min(
-                MathUtils.Floor(availableHeight / CalculateLineHeight()),
-                MaxLines
-            );
-            foreach (var item in array)
+            var reachedLimit = false;
+            for (var paragraphIndex = 0; paragraphIndex < array.Length && !reachedLimit; paragraphIndex++)
             {
-                var text2 = item.TrimEnd();
+                var text2 = array[paragraphIndex].TrimEnd();
                 if (text2.Length == 0)
                 {
+                    if (_lines.Count + 1 >= visibleLineCount && paragraphIndex < array.Length - 1)
+                    {
+                        _lines.Add(Ellipsis ? text : string.Empty);
+                        reachedLimit = true;
+                        break;
+                    }
+
                     _lines.Add(string.Empty);
+                    if (_lines.Count >= visibleLineCount)
+                    {
+                        reachedLimit = true;
+                    }
+
                     continue;
                 }
 
@@ -390,15 +415,32 @@ public class LabelWidget : Widget
                     int fittingLength;
                     if (Ellipsis && _lines.Count + 1 >= visibleLineCount)
                     {
-                        fittingLength = Font.FitText(
-                            MathUtils.Max(availableWidth - x, 0f),
+                        var fullFitLength = Font.FitText(
+                            availableWidth,
                             text2,
                             0,
                             text2.Length,
                             FontScale,
                             FontSpacing.X
                         );
-                        appendEllipsis = true;
+                        if (fullFitLength == text2.Length && paragraphIndex == array.Length - 1)
+                        {
+                            fittingLength = fullFitLength;
+                            appendEllipsis = false;
+                        }
+                        else
+                        {
+                            fittingLength = Font.FitText(
+                                MathUtils.Max(availableWidth - x, 0f),
+                                text2,
+                                0,
+                                text2.Length,
+                                FontScale,
+                                FontSpacing.X
+                            );
+                            appendEllipsis = true;
+                            reachedLimit = true;
+                        }
                     }
                     else
                     {
@@ -426,31 +468,27 @@ public class LabelWidget : Widget
                     }
 
                     string text3;
-                    if (fittingLength == text2.Length)
+                    if (fittingLength == text2.Length && !appendEllipsis)
                     {
                         text3 = text2;
+                        text2 = string.Empty;
+                    }
+                    else if (appendEllipsis)
+                    {
+                        text3 = text2[..MathUtils.Max(fittingLength, 0)].TrimEnd() + text;
                         text2 = string.Empty;
                     }
                     else
                     {
                         text3 = text2[..fittingLength].TrimEnd();
-                        if (appendEllipsis)
-                        {
-                            text3 += text;
-                        }
-
                         text2 = text2.Substring(fittingLength, text2.Length - fittingLength).TrimStart();
                     }
 
                     _lines.Add(text3);
-                    if (!appendEllipsis)
+                    if (reachedLimit || _lines.Count >= visibleLineCount)
                     {
-                        continue;
-                    }
-
-                    if (_lines.Count > MaxLines)
-                    {
-                        _lines = _lines.Take(MaxLines).ToList();
+                        reachedLimit = true;
+                        break;
                     }
                 }
             }
@@ -460,21 +498,29 @@ public class LabelWidget : Widget
             foreach (var item in array)
             {
                 var text4 = item.TrimEnd();
-                var fittingLength = Font.FitText(
-                    MathUtils.Max(availableWidth - x, 0f),
+                var fullFitLength = Font.FitText(
+                    availableWidth,
                     text4,
                     0,
                     text4.Length,
                     FontScale,
                     FontSpacing.X
                 );
-                if (fittingLength < text4.Length)
+                if (fullFitLength == text4.Length)
                 {
-                    _lines.Add(text4[..fittingLength].TrimEnd() + text);
+                    _lines.Add(text4);
                 }
                 else
                 {
-                    _lines.Add(text4);
+                    var fittingLength = Font.FitText(
+                        MathUtils.Max(availableWidth - x, 0f),
+                        text4,
+                        0,
+                        text4.Length,
+                        FontScale,
+                        FontSpacing.X
+                    );
+                    _lines.Add(text4[..MathUtils.Max(fittingLength, 0)].TrimEnd() + text);
                 }
             }
         }

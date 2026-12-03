@@ -98,52 +98,47 @@ public class BestiaryDescriptionScreen : Screen
         );
         _nameWidget.Text = bestiaryCreatureInfo.DisplayName;
         _descriptionWidget.Text = bestiaryCreatureInfo.Description;
-        _propertyNames1Widget.Text = string.Empty;
-        _propertyValues1Widget.Text = string.Empty;
-        _propertyNames1Widget.Text += Localization.ClientLanguage.Catalog.Get(_typeName, "resilience");
-        _propertyValues1Widget.Text = _propertyValues1Widget.Text + bestiaryCreatureInfo.AttackResilience + "\n";
-        _propertyNames1Widget.Text += Localization.ClientLanguage.Catalog.Get(_typeName, "attack");
-        _propertyValues1Widget.Text = _propertyValues1Widget.Text +
-                                      (bestiaryCreatureInfo.AttackPower > 0f
-                                          ? bestiaryCreatureInfo.AttackPower.ToString("0.0")
-                                          : Localization.ClientLanguage.Catalog.Get("Usual", "none")) +
-                                      "\n";
-        _propertyNames1Widget.Text += Localization.ClientLanguage.Catalog.Get(_typeName, "herding");
-        _propertyValues1Widget.Text = _propertyValues1Widget.Text +
-                                      (bestiaryCreatureInfo.IsHerding
-                                          ? Localization.ClientLanguage.Catalog.Get("Usual", "yes")
-                                          : Localization.ClientLanguage.Catalog.Get("Usual", "no")) +
-                                      "\n";
-        _propertyNames1Widget.Text += Localization.ClientLanguage.Catalog.Get(_typeName, 1);
-        _propertyValues1Widget.Text = _propertyValues1Widget.Text +
-                                      (bestiaryCreatureInfo.CanBeRidden
-                                          ? Localization.ClientLanguage.Catalog.Get("Usual", "yes")
-                                          : Localization.ClientLanguage.Catalog.Get("Usual", "no")) +
-                                      "\n";
-        _propertyNames1Widget.Text = _propertyNames1Widget.Text.TrimEnd();
-        _propertyValues1Widget.Text = _propertyValues1Widget.Text.TrimEnd();
-        _propertyNames2Widget.Text = string.Empty;
-        _propertyValues2Widget.Text = string.Empty;
-        _propertyNames2Widget.Text += Localization.ClientLanguage.Catalog.Get(_typeName, "speed");
-        _propertyValues2Widget.Text = _propertyValues2Widget.Text +
-                                      (bestiaryCreatureInfo.MovementSpeed * 3.6).ToString("0") +
-                                      Localization.ClientLanguage.Catalog.Get(_typeName, "speed unit");
-        _propertyNames2Widget.Text += Localization.ClientLanguage.Catalog.Get(_typeName, "jump height");
-        _propertyValues2Widget.Text = _propertyValues2Widget.Text +
-                                      bestiaryCreatureInfo.JumpHeight.ToString("0.0") +
-                                      Localization.ClientLanguage.Catalog.Get(_typeName, "length unit");
-        _propertyNames2Widget.Text += Localization.ClientLanguage.Catalog.Get(_typeName, "weight");
-        _propertyValues2Widget.Text = _propertyValues2Widget.Text +
-                                      bestiaryCreatureInfo.Mass +
-                                      Localization.ClientLanguage.Catalog.Get(_typeName, "weight unit");
-        _propertyNames2Widget.Text += Localization.ClientLanguage.Catalog.Get("BlocksManager", "Spawner Eggs");
-        _propertyValues2Widget.Text = _propertyValues2Widget.Text +
-                                      (bestiaryCreatureInfo.HasSpawnerEgg
-                                          ? Localization.ClientLanguage.Catalog.Get("Usual", "yes")
-                                          : Localization.ClientLanguage.Catalog.Get("Usual", "no")) +
-                                      "\n";
-        _propertyNames2Widget.Text = _propertyNames2Widget.Text.TrimEnd();
-        _propertyValues2Widget.Text = _propertyValues2Widget.Text.TrimEnd();
+        var yesText = Localization.ClientLanguage.Catalog.Get("Usual", "yes");
+        var noText = Localization.ClientLanguage.Catalog.Get("Usual", "no");
+        _propertyNames1Widget.Text = string.Join(
+            "\n",
+            TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "resilience")),
+            TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "attack")),
+            TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "herding")),
+            TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, 1))
+        );
+        _propertyValues1Widget.Text = string.Join(
+            "\n",
+            $"{bestiaryCreatureInfo.AttackResilience}",
+            bestiaryCreatureInfo.AttackPower > 0f
+                ? bestiaryCreatureInfo.AttackPower.ToString("0.0")
+                : Localization.ClientLanguage.Catalog.Get("Usual", "none"),
+            bestiaryCreatureInfo.IsHerding ? yesText : noText,
+            bestiaryCreatureInfo.CanBeRidden ? yesText : noText
+        );
+        var spawnerEggsLabel = TrimLabel(Localization.ClientLanguage.Catalog.Get("BlocksManager", "Spawner Eggs"));
+        if (!spawnerEggsLabel.EndsWith(':') && !spawnerEggsLabel.EndsWith('：'))
+        {
+            spawnerEggsLabel += ":";
+        }
+
+        _propertyNames2Widget.Text = string.Join(
+            "\n",
+            TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "speed")),
+            TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "jump height")),
+            TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "weight")),
+            spawnerEggsLabel
+        );
+        var speedUnit = TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "speed unit"));
+        var lengthUnit = TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "length unit"));
+        var weightUnit = TrimLabel(Localization.ClientLanguage.Catalog.Get(_typeName, "weight unit"));
+        _propertyValues2Widget.Text = string.Join(
+            "\n",
+            $"{bestiaryCreatureInfo.MovementSpeed * 3.6:0} {speedUnit}",
+            $"{bestiaryCreatureInfo.JumpHeight:0.0} {lengthUnit}",
+            $"{bestiaryCreatureInfo.Mass} {weightUnit}",
+            bestiaryCreatureInfo.HasSpawnerEgg ? yesText : noText
+        );
         _dropsPanel.Children.Clear();
         if (bestiaryCreatureInfo.Loot.Count > 0)
         {
@@ -203,5 +198,10 @@ public class BestiaryDescriptionScreen : Screen
                 }
             );
         }
+    }
+
+    private static string TrimLabel(string text)
+    {
+        return text.TrimEnd();
     }
 }

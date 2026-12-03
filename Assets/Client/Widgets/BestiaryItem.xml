@@ -1,9 +1,11 @@
-<StackPanelWidget xmlns="runtime-namespace:Game.Widgets" Direction="Horizontal">
+<StackPanelWidget xmlns="runtime-namespace:Game.Widgets" Direction="Horizontal" ClampToBounds="true">
     <ModelWidget Name="BestiaryItem.Model" Size="150, 120" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-    <StackPanelWidget Direction="Vertical" VerticalAlignment="Center" Margin="0, 10">
+    <StackPanelWidget Direction="Vertical" VerticalAlignment="Center" Margin="0, 8">
         <LabelWidget Name="BestiaryItem.Text" Text="[BestiaryItem:1]" Color="255, 255, 255" VerticalAlignment="Center"
                      Margin="10, 0"/>
+        <CanvasWidget Size="0, 4"/>
         <LabelWidget Name="BestiaryItem.Details" Text="[BestiaryItem:2]" Color="128, 128, 128"
-                     VerticalAlignment="Center" WordWrap="true" Ellipsis="true" Margin="10, 0"/>
+                     FontScale="0.8" MaxLines="3" VerticalAlignment="Center" WordWrap="true" Ellipsis="true"
+                     Margin="10, 0"/>
     </StackPanelWidget>
 </StackPanelWidget>
