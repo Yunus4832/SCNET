@@ -27,6 +27,11 @@ public class TextBoxWidget : Widget
 
     private int _compositionCaretPosition;
 
+    private int _placeholderLanguageRevision = -1;
+
+    private string _resolvedPlaceholderText = string.Empty;
+
+    private string _sourcePlaceholderText = string.Empty;
 
     public bool MoveNextFlag;
 
@@ -98,6 +103,41 @@ public class TextBoxWidget : Widget
 
     public bool HideText { get; set; }
 
+    /// <summary>
+    ///     输入为空时显示的占位提示文本。
+    /// </summary>
+    public string PlaceholderText
+    {
+        get
+        {
+            RefreshPlaceholderText();
+            return _resolvedPlaceholderText;
+        }
+        set
+        {
+            var next = value ?? string.Empty;
+            if (_sourcePlaceholderText == next)
+            {
+                RefreshPlaceholderText();
+                return;
+            }
+
+            _sourcePlaceholderText = next;
+            _placeholderLanguageRevision = -1;
+            RefreshPlaceholderText();
+        }
+    }
+
+    /// <summary>
+    ///     占位提示文本颜色。
+    /// </summary>
+    public Color PlaceholderColor { get; set; } = new(128, 128, 128);
+
+    /// <summary>
+    ///     文本和占位提示的水平对齐方式。
+    /// </summary>
+    public WidgetAlignment TextAlignment { get; set; } = WidgetAlignment.Center;
+
     public bool HasDisplayText => _text.Length > 0 || _compositionText.Length > 0;
 
     public bool TextureLinearFilter { get; set; }
@@ -140,9 +180,12 @@ public class TextBoxWidget : Widget
         if (ActualSize.X > 0f && ActualSize.Y > 0f)
         {
             var displayText = GetDisplayText();
+            var textWidth = MeasureDisplayTextWidth(displayText);
+            var availableWidth = MathUtils.Max(ActualSize.X - 1f, 0f);
             var displayCaretPosition = CaretPosition + _compositionCaretPosition;
             var caretX = CalculateCaretX(displayText, displayCaretPosition);
-            initialRectangle = CreateTextInputRectangle(caretX);
+            var textOriginX = CalculateTextOriginX(textWidth, availableWidth);
+            initialRectangle = CreateTextInputRectangle(MathUtils.Clamp(textOriginX + caretX, 0f, availableWidth));
         }
 
         _textInputSession?.Dispose();
@@ -340,8 +383,10 @@ public class TextBoxWidget : Widget
                 : Text.Remove(CaretPosition, 1);
         }
 
-        var initialCaretX = Font.CalculateCharacterPosition(Text, 0, new Vector2(FontScale), FontSpacing);
-        _scroll = MathUtils.Max(0, initialCaretX - ActualSize.X);
+        if (Text.Length == 0)
+        {
+            _scroll = 0f;
+        }
     }
 
     private void DeleteCharacterAtCaret()
@@ -422,10 +467,37 @@ public class TextBoxWidget : Widget
     {
         var color = Color * GlobalColorTransform;
         var displayText = GetDisplayText();
+        var textWidth = MeasureDisplayTextWidth(displayText);
+        var availableWidth = MathUtils.Max(ActualSize.X - 1f, 0f);
+        var caretX = _hasFocus ? CalculateCaretX(displayText, CaretPosition + _compositionCaretPosition) : 0f;
+
+        if (textWidth <= availableWidth)
+        {
+            _scroll = 0f;
+        }
+        else
+        {
+            if (_hasFocus)
+            {
+                if (caretX - _scroll < 0f)
+                {
+                    _scroll = MathUtils.Max(caretX, 0f);
+                }
+
+                if (caretX - _scroll > availableWidth)
+                {
+                    _scroll = caretX - availableWidth;
+                }
+            }
+
+            _scroll = MathUtils.Clamp(_scroll, 0f, MathUtils.Max(textWidth - availableWidth, 0f));
+        }
+
+        var textOriginX = CalculateTextOriginX(textWidth, availableWidth);
+        var samplerState = TextureLinearFilter ? SamplerState.LinearClamp : SamplerState.PointClamp;
         if (!string.IsNullOrEmpty(displayText) && !HideText)
         {
-            var position = new Vector2(0f - _scroll, ActualSize.Y / 2f);
-            var samplerState = TextureLinearFilter ? SamplerState.LinearClamp : SamplerState.PointClamp;
+            var position = new Vector2(textOriginX, ActualSize.Y / 2f);
             var fontBatch2D =
                 dc.PrimitivesRenderer2D.FontBatch(Font, 1, DepthStencilState.None, null, null, samplerState);
             var count = fontBatch2D.TriangleVertices.Count;
@@ -440,7 +512,39 @@ public class TextBoxWidget : Widget
             );
             fontBatch2D.TransformTriangles(GlobalTransform, count);
 
-            DrawCompositionUnderline(dc, color, displayText);
+            DrawCompositionUnderline(dc, color, displayText, textOriginX);
+        }
+
+        var hasVisiblePlaceholder = false;
+        var placeholderOriginX = 0f;
+        if (!HasDisplayText && !HideText)
+        {
+            var placeholder = PlaceholderText;
+            if (!string.IsNullOrEmpty(placeholder) && ActualSize.X > 0f)
+            {
+                var fittedPlaceholder = FitPlaceholderText(placeholder, ActualSize.X);
+                if (!string.IsNullOrEmpty(fittedPlaceholder))
+                {
+                    var placeholderWidth = MeasureDisplayTextWidth(fittedPlaceholder);
+                    placeholderOriginX = CalculatePlaceholderOriginX(placeholderWidth);
+                    var placeholderColor = (_hasFocus ? PlaceholderColor * 0.72f : PlaceholderColor) *
+                                           GlobalColorTransform;
+                    var fontBatch2D =
+                        dc.PrimitivesRenderer2D.FontBatch(Font, 1, DepthStencilState.None, null, null, samplerState);
+                    var count = fontBatch2D.TriangleVertices.Count;
+                    fontBatch2D.QueueText(
+                        fittedPlaceholder,
+                        new Vector2(placeholderOriginX, ActualSize.Y / 2f),
+                        0f,
+                        placeholderColor,
+                        TextAnchor.VerticalCenter,
+                        new Vector2(FontScale),
+                        FontSpacing
+                    );
+                    fontBatch2D.TransformTriangles(GlobalTransform, count);
+                    hasVisiblePlaceholder = true;
+                }
+            }
         }
 
         if (!_hasFocus)
@@ -448,22 +552,12 @@ public class TextBoxWidget : Widget
             return;
         }
 
-        var displayCaretPosition = CaretPosition + _compositionCaretPosition;
-        var caretX = CalculateCaretX(displayText, displayCaretPosition);
+        var caretDrawX = !HasDisplayText && hasVisiblePlaceholder && TextAlignment == WidgetAlignment.Center
+            ? MathUtils.Max(placeholderOriginX - 3f, 0f)
+            : MathUtils.Clamp(textOriginX + caretX, 0f, availableWidth);
+        var v = new Vector2(caretDrawX, ActualSize.Y / 2f);
 
-        var v = new Vector2(0f, ActualSize.Y / 2f) + new Vector2(caretX - _scroll, 0f);
-
-        if (v.X < 0f)
-        {
-            _scroll = MathUtils.Max(_scroll + v.X, 0f);
-        }
-
-        if (v.X > ActualSize.X)
-        {
-            _scroll += v.X - ActualSize.X + 1f;
-        }
-
-        UpdateTextInputRectangle(caretX);
+        UpdateTextInputRectangle(caretDrawX);
         if (!(MathUtils.Remainder(Time.RealTime - _focusStartTime, 0.5) < 0.25))
         {
             return;
@@ -529,7 +623,88 @@ public class TextBoxWidget : Widget
         _compositionCaretPosition = 0;
     }
 
-    private void DrawCompositionUnderline(DrawContext dc, Color color, string displayText)
+    private float MeasureDisplayTextWidth(string text)
+    {
+        return string.IsNullOrEmpty(text)
+            ? 0f
+            : Font.MeasureText(text, new Vector2(FontScale), FontSpacing).X;
+    }
+
+    private float CalculateTextOriginX(float textWidth, float availableWidth)
+    {
+        if (textWidth > availableWidth)
+        {
+            return -_scroll;
+        }
+
+        return TextAlignment switch
+        {
+            WidgetAlignment.Center => (ActualSize.X - textWidth) * 0.5f,
+            WidgetAlignment.Far => MathUtils.Max(ActualSize.X - textWidth - 1f, 0f),
+            _ => 0f
+        };
+    }
+
+    private float CalculatePlaceholderOriginX(float placeholderWidth)
+    {
+        return TextAlignment switch
+        {
+            WidgetAlignment.Center => MathUtils.Max((ActualSize.X - placeholderWidth) * 0.5f, 0f),
+            WidgetAlignment.Far => MathUtils.Max(ActualSize.X - placeholderWidth, 0f),
+            _ => 0f
+        };
+    }
+
+    private string FitPlaceholderText(string text, float maxWidth)
+    {
+        if (MeasureDisplayTextWidth(text) <= maxWidth)
+        {
+            return text;
+        }
+
+        const string ellipsis = "...";
+        var ellipsisWidth = MeasureDisplayTextWidth(ellipsis);
+        var fitWidth = MathUtils.Max(maxWidth - ellipsisWidth, 0f);
+        var fittingLength = Font.FitText(fitWidth, text, 0, text.Length, FontScale, FontSpacing.X);
+        if (fittingLength <= 0)
+        {
+            return MeasureDisplayTextWidth(ellipsis) <= maxWidth ? ellipsis : string.Empty;
+        }
+
+        return text[..fittingLength].TrimEnd() + ellipsis;
+    }
+
+    private void RefreshPlaceholderText()
+    {
+        var languageRevision = Localization.ClientLanguage.Revision;
+        if (_placeholderLanguageRevision == languageRevision)
+        {
+            return;
+        }
+
+        _placeholderLanguageRevision = languageRevision;
+        _resolvedPlaceholderText = ResolvePlaceholderText(_sourcePlaceholderText);
+    }
+
+    private static string ResolvePlaceholderText(string value)
+    {
+        if (value.StartsWith('[') && value.EndsWith(']'))
+        {
+            var parts = value.Substring(1, value.Length - 2).Split([':']);
+            if (parts.Length == 3 && parts[0] == "Help")
+            {
+                return Localization.ClientLanguage.Catalog.GetHelpTopic(parts[1], parts[2]);
+            }
+
+            return parts.Length > 1
+                ? Localization.ClientLanguage.Catalog.GetContentWidgets(parts[0], parts[1])
+                : value;
+        }
+
+        return value;
+    }
+
+    private void DrawCompositionUnderline(DrawContext dc, Color color, string displayText, float textOriginX)
     {
         if (string.IsNullOrEmpty(_compositionText))
         {
@@ -552,22 +727,22 @@ public class TextBoxWidget : Widget
         var flatBatch = dc.PrimitivesRenderer2D.FlatBatch(1, DepthStencilState.None);
         var count = flatBatch.LineVertices.Count;
         flatBatch.QueueLine(
-            new Vector2(start - _scroll, y),
-            new Vector2(end - _scroll, y),
+            new Vector2(textOriginX + start, y),
+            new Vector2(textOriginX + end, y),
             0f,
             color
         );
         flatBatch.TransformLines(GlobalTransform, count);
     }
 
-    private void UpdateTextInputRectangle(float caretX)
+    private void UpdateTextInputRectangle(float caretDrawX)
     {
         if (!_hasFocus || _textInputSession is null)
         {
             return;
         }
 
-        TextInputManager.SetCursorRectangle(CreateTextInputRectangle(caretX));
+        TextInputManager.SetCursorRectangle(CreateTextInputRectangle(caretDrawX));
     }
 
     private float CalculateCaretX(string displayText, int displayCaretPosition)
@@ -586,10 +761,10 @@ public class TextBoxWidget : Widget
                );
     }
 
-    private TextInputRectangle CreateTextInputRectangle(float caretX)
+    private TextInputRectangle CreateTextInputRectangle(float caretDrawX)
     {
         var localPosition = new Vector2(
-            caretX - _scroll,
+            caretDrawX,
             ActualSize.Y / 2f + Font.GlyphHeight * FontScale * Font.Scale / 2f
         );
         var screenPosition = WidgetToScreen(localPosition);

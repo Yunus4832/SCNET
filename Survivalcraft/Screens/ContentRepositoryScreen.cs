@@ -137,14 +137,15 @@ public sealed class ContentRepositoryScreen : Screen
     {
         DialogsManager.ShowDialog(
             null,
-            new ContentRepositoryDialog(
+            new DualTextBoxDialog(
                 repository is null ? Text("AddTitle") : Text("EditTitle"),
                 Text("NameLabel"),
                 Text("AddressLabel"),
                 repository is null ? Text("Add") : Text("Save"),
                 repository?.Name ?? string.Empty,
                 repository?.BaseUrl ?? string.Empty,
-                (name, address) => SaveEditor(repository, name, address)
+                (name, address) => SaveEditor(repository, name, address),
+                secondMaximumLength: TemporaryContentRepositories.MaximumUrlLength
             )
         );
     }

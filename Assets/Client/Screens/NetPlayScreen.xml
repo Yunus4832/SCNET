@@ -17,9 +17,8 @@
                     <CanvasWidget Size="Infinity, 56">
                         <CanvasWidget Margin="0, 6">
                             <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
-                            <LabelWidget Name="SearchPlaceholder" Margin="10, 0" Color="128, 128, 128"
-                                         VerticalAlignment="Center" IsHitTestVisible="false"/>
                             <TextBoxWidget Name="Search" Size="Infinity, 48" Margin="10, 0"
+                                           PlaceholderText="[NetPlayScreen:SearchPlaceholder]"
                                            VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
                         </CanvasWidget>
                     </CanvasWidget>

@@ -26,8 +26,6 @@ public sealed class RendezvousCatalogPanel : ServicePanelWidget
 
     private readonly TextBoxWidget _searchTextBox;
 
-    private readonly LabelWidget _searchPlaceholder;
-
     private readonly ListPanelWidget _sourceList;
 
     private readonly LabelWidget _statusLabel;
@@ -46,18 +44,13 @@ public sealed class RendezvousCatalogPanel : ServicePanelWidget
     {
         LoadContents(this, AssetManager.Get<XElement>("Widgets/Services/RendezvousCatalogPanel"));
         _searchTextBox = Children.Find<TextBoxWidget>("Search")!;
-        _searchPlaceholder = Children.Find<LabelWidget>("SearchPlaceholder")!;
         _repositoryDrawer = Children.Find<SelectionDrawerWidget>("RepositoryFilter")!;
         _sourceList = Children.Find<ListPanelWidget>("SourceList")!;
         _statusLabel = Children.Find<LabelWidget>("Status")!;
         _actionPanel = Children.Find<ActionPanelWidget>("Actions")!;
         _sourceList.ItemWidgetFactory = CreateSourceWidget;
         _searchTextBox.MaximumLength = 100;
-        _searchTextBox.TextChanged += _ =>
-        {
-            UpdateSearchPlaceholder();
-            ApplySearch();
-        };
+        _searchTextBox.TextChanged += _ => ApplySearch();
         _repositoryDrawer.ItemTextProvider = item => ((RepositoryFilterOption)item).Name;
         _repositoryDrawer.SelectionChanged += () => ApplySearch();
         _actionPanel.ItemTextProvider = item => Text(item.ToString()!);
@@ -96,9 +89,7 @@ public sealed class RendezvousCatalogPanel : ServicePanelWidget
 
     public override void Activate()
     {
-        _searchPlaceholder.Text = Text("SearchPlaceholder");
         _searchTextBox.Text = string.Empty;
-        UpdateSearchPlaceholder();
         RefreshRepositoryFilter();
         LoadSources();
     }
@@ -293,11 +284,6 @@ public sealed class RendezvousCatalogPanel : ServicePanelWidget
                source.RepositoryName.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
                source.ControlUrl.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                source.Description?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true;
-    }
-
-    private void UpdateSearchPlaceholder()
-    {
-        _searchPlaceholder.IsVisible = string.IsNullOrEmpty(_searchTextBox.Text);
     }
 
     private void RefreshRepositoryFilter()

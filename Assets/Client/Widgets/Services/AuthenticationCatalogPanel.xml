@@ -15,8 +15,7 @@
                 <CanvasWidget Size="Infinity, 56">
                     <CanvasWidget Margin="0, 6">
                         <BevelledRectangleWidget Style="{Styles/TextBoxArea}" />
-                        <LabelWidget Name="SearchPlaceholder" Margin="10, 0" Color="128, 128, 128" Ellipsis="true" MaxLines="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" IsHitTestVisible="false"/>
-                        <TextBoxWidget Name="Search" Size="Infinity, 48" Margin="10, 0" VerticalAlignment="Center" HorizontalAlignment="Stretch" />
+                        <TextBoxWidget Name="Search" Size="Infinity, 48" Margin="10, 0" PlaceholderText="[AuthenticationCatalogPanel:SearchPlaceholder]" VerticalAlignment="Center" HorizontalAlignment="Stretch" />
                     </CanvasWidget>
                 </CanvasWidget>
                 <SelectionDrawerWidget Name="RepositoryFilter" Size="230, 56" Margin="4, 0" MaxVisibleItems="5" />

@@ -8,10 +8,6 @@ public sealed class PasswordDialog : Dialog
 
     private readonly TextBoxWidget _repeat;
 
-    private readonly LabelWidget _passwordPlaceholder;
-
-    private readonly LabelWidget _repeatPlaceholder;
-
     private readonly ButtonWidget _confirm;
 
     private readonly ButtonWidget _cancel;
@@ -49,13 +45,6 @@ public sealed class PasswordDialog : Dialog
             600,
             confirmPassword || allowRemember ? 300 : 240
         );
-        _passwordPlaceholder = Children.Find<LabelWidget>("PasswordPlaceholder")!;
-        _repeatPlaceholder = Children.Find<LabelWidget>("RepeatPlaceholder")!;
-        _passwordPlaceholder.Text = string.Format(
-            Localization.ClientLanguage.Catalog.GetContentWidgets(nameof(PasswordDialog), "PasswordLengthHint"),
-            minimumLength,
-            maximumLength
-        );
         Children.Find<LabelWidget>("Title")!.Text = title;
         var descriptionLabel = Children.Find<LabelWidget>("Description")!;
         descriptionLabel.Text = description ?? string.Empty;
@@ -65,6 +54,11 @@ public sealed class PasswordDialog : Dialog
         _remember.IsChecked = false;
         _password = Children.Find<TextBoxWidget>("Password")!;
         _repeat = Children.Find<TextBoxWidget>("RepeatPassword")!;
+        _password.PlaceholderText = string.Format(
+            Localization.ClientLanguage.Catalog.GetContentWidgets(nameof(PasswordDialog), "PasswordLengthHint"),
+            minimumLength,
+            maximumLength
+        );
         _password.MaximumLength = maximumLength;
         _repeat.MaximumLength = maximumLength;
         _confirm = Children.Find<ButtonWidget>("Confirm")!;
@@ -80,8 +74,6 @@ public sealed class PasswordDialog : Dialog
 
     public override void Update()
     {
-        _passwordPlaceholder.IsVisible = !_password.HasDisplayText;
-        _repeatPlaceholder.IsVisible = !_repeat.HasDisplayText;
         _confirm.IsEnabled = _password.Text.Length >= _minimumLength &&
                              (!_confirmPassword || _password.Text == _repeat.Text);
         if (Input.Back || Input.Cancel || _cancel.IsClicked) { Complete(false); }
@@ -110,8 +102,6 @@ public sealed class PasswordDialog : Dialog
         _repeat.HasFocus = false;
         _password.Text = string.Empty;
         _repeat.Text = string.Empty;
-        _passwordPlaceholder.IsVisible = true;
-        _repeatPlaceholder.IsVisible = true;
     }
 
     public override void Dispose()

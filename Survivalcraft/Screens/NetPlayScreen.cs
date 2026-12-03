@@ -69,8 +69,6 @@ public sealed class NetPlayScreen : Screen
 
     private readonly TextBoxWidget _searchTextBox;
 
-    private readonly LabelWidget _searchPlaceholder;
-
     private readonly ListPanelWidget _serverList;
 
     private readonly SelectionDrawerWidget _sourceCategoryDrawer;
@@ -105,7 +103,6 @@ public sealed class NetPlayScreen : Screen
         _serverList = Children.Find<ListPanelWidget>("ServerList")!;
         _actionPanel = Children.Find<ActionPanelWidget>("Actions")!;
         _searchTextBox = Children.Find<TextBoxWidget>("Search")!;
-        _searchPlaceholder = Children.Find<LabelWidget>("SearchPlaceholder")!;
         _sourceCategoryDrawer = Children.Find<SelectionDrawerWidget>("SourceCategory")!;
         _sourceDrawer = Children.Find<SelectionDrawerWidget>("SourceFilter")!;
         _sortDrawer = Children.Find<SelectionDrawerWidget>("SortOrder")!;
@@ -119,13 +116,8 @@ public sealed class NetPlayScreen : Screen
             }
         };
 
-        _searchPlaceholder.Text = Text("SearchPlaceholder");
         _searchTextBox.MaximumLength = 100;
-        _searchTextBox.TextChanged += _ =>
-        {
-            UpdateSearchPlaceholder();
-            ApplyView();
-        };
+        _searchTextBox.TextChanged += _ => ApplyView();
         _sourceCategoryDrawer.ItemTextProvider = item => Text($"Category{item}");
         _sourceCategoryDrawer.SetItems(Enum.GetValues<SourceCategory>().Cast<object>());
         _sourceCategoryDrawer.SelectedItem = SourceCategory.Local;
@@ -172,9 +164,7 @@ public sealed class NetPlayScreen : Screen
     public override void Enter(object[] parameters)
     {
         Log.Debug($"Entered multiplayer screen with {parameters.Length} startup parameters.");
-        _searchPlaceholder.Text = Text("SearchPlaceholder");
         _searchTextBox.Text = string.Empty;
-        UpdateSearchPlaceholder();
         _sourceCategoryDrawer.RefreshItems();
         _sortDrawer.RefreshItems();
         ReloadSources();
@@ -655,11 +645,6 @@ public sealed class NetPlayScreen : Screen
                server.Tags.Any(tag => tag.Contains(search, StringComparison.CurrentCultureIgnoreCase));
     }
 
-    private void UpdateSearchPlaceholder()
-    {
-        _searchPlaceholder.IsVisible = string.IsNullOrEmpty(_searchTextBox.Text);
-    }
-
     private bool IsActionEnabled(object item)
     {
         if (_busy || item is not ServerAction action)
@@ -728,7 +713,7 @@ public sealed class NetPlayScreen : Screen
     {
         DialogsManager.ShowDialog(
             null,
-            new ContentRepositoryDialog(
+            new DualTextBoxDialog(
                 Text("AddTitle"),
                 Text("NameLabel"),
                 Text("AddressLabel"),

@@ -10,8 +10,6 @@ public class NewWorldScreen : Screen
 {
     private const string _typeName = nameof(NewWorldScreen);
 
-    private readonly LabelWidget _blankSeedLabel;
-
     private readonly LabelWidget _errorLabel;
 
     private readonly ButtonWidget _gameModeButton;
@@ -52,7 +50,6 @@ public class NewWorldScreen : Screen
             mode => _worldSettings.StartingPositionMode = mode
         );
         _worldOptionsButton = Children.Find<ButtonWidget>("WorldOptions")!;
-        _blankSeedLabel = Children.Find<LabelWidget>("BlankSeed")!;
         _errorLabel = Children.Find<LabelWidget>("Error")!;
         _playButton = Children.Find<ButtonWidget>("Play")!;
         _serverSettingsButton = Children.Find<ButtonWidget>("ServerSettings")!;
@@ -116,7 +113,6 @@ public class NewWorldScreen : Screen
             Localization.ClientLanguage.Catalog.Get("GameMode", _worldSettings.GameMode.ToString());
         _playButton.IsVisible = isNameValid;
         _errorLabel.IsVisible = !isNameValid;
-        _blankSeedLabel.IsVisible = _worldSettings.Seed.Length == 0 && !_seedTextBox.HasFocus;
         if (_worldOptionsButton.IsClicked)
         {
             ScreensManager.SwitchScreen("WorldOptions", _worldSettings, false);

@@ -11,15 +11,6 @@ namespace Game.Widgets;
 
 public sealed class MessagePanelWidget : CanvasWidget
 {
-    private readonly LabelWidget _hint = new()
-    {
-        FontScale = 1f,
-        VerticalAlignment = WidgetAlignment.Center,
-        Text = MultiplayerUiStyle.Text("MessageInputHint"),
-        Color = new Color(160, 160, 160),
-        Margin = new Vector2(12f, 0f)
-    };
-
     private readonly MessageHistoryOverlayWidget? _historyOverlayWidget;
 
     private readonly GameMessageService _messageService;
@@ -63,6 +54,7 @@ public sealed class MessagePanelWidget : CanvasWidget
         FontScale = 1f,
         Margin = new Vector2(12f, 0f),
         HideText = false,
+        PlaceholderText = MultiplayerUiStyle.Text("MessageInputHint"),
         Size = new Vector2(float.PositiveInfinity, 54f)
     };
 
@@ -233,8 +225,6 @@ public sealed class MessagePanelWidget : CanvasWidget
                 _historyOverlayWidget.DisplayEnabled;
             UpdateHistoryOverlayButton();
         }
-
-        _hint.IsVisible = !EditText.HasDisplayText;
     }
 
     public override void Dispose()
@@ -252,7 +242,6 @@ public sealed class MessagePanelWidget : CanvasWidget
         };
         inputArea.Children.Add(MultiplayerUiStyle.CreateInsetArea());
         inputArea.Children.Add(EditText);
-        inputArea.Children.Add(_hint);
         return inputArea;
     }
 

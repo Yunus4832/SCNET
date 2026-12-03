@@ -1,30 +1,31 @@
 <CanvasWidget xmlns="runtime-namespace:Game.Widgets">
-    <CanvasWidget Name="Surface" Size="600, 324" HorizontalAlignment="Center" VerticalAlignment="Center" ClampToBounds="true">
+    <CanvasWidget Name="Surface" Size="600, 360" HorizontalAlignment="Center" VerticalAlignment="Center" ClampToBounds="true">
         <BevelledRectangleWidget Style="{Styles/DialogArea}"/>
-        <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="16, 10">
-            <LabelWidget Text="[JoinCodeDialog:Title]" HorizontalAlignment="Center" Margin="0, 4"/>
-            <CanvasWidget Size="0, 6"/>
-            <CanvasWidget Size="532, 44" HorizontalAlignment="Center" Margin="0, 3">
+        <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="20, 20">
+            <LabelWidget Text="[JoinCodeDialog:Title]" HorizontalAlignment="Center"/>
+            <CanvasWidget Size="0, Infinity"/>
+            <CanvasWidget Size="532, 50" HorizontalAlignment="Center">
                 <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
-                <CanvasWidget Size="Infinity, Infinity" Margin="10, 0">
-                    <LabelWidget Name="AddressPlaceholder" Text="[JoinCodeDialog:Address]" Color="128, 128, 128" Ellipsis="true" MaxLines="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" IsHitTestVisible="false"/>
-                    <TextBoxWidget Name="Address" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
-                </CanvasWidget>
+                <TextBoxWidget Name="Address" Size="Infinity, Infinity" Margin="10, 0"
+                               PlaceholderText="[JoinCodeDialog:Address]" VerticalAlignment="Center"
+                               HorizontalAlignment="Stretch"/>
             </CanvasWidget>
-            <CanvasWidget Size="532, 44" HorizontalAlignment="Center" Margin="0, 3">
+            <CanvasWidget Size="0, 10"/>
+            <CanvasWidget Size="532, 50" HorizontalAlignment="Center">
                 <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
-                <CanvasWidget Size="Infinity, Infinity" Margin="10, 0">
-                    <LabelWidget Name="CodePlaceholder" Text="[JoinCodeDialog:Code]" Color="128, 128, 128" Ellipsis="true" MaxLines="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" IsHitTestVisible="false"/>
-                    <TextBoxWidget Name="Code" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
-                </CanvasWidget>
+                <TextBoxWidget Name="Code" Size="Infinity, Infinity" Margin="10, 0"
+                               PlaceholderText="[JoinCodeDialog:Code]" VerticalAlignment="Center"
+                               HorizontalAlignment="Stretch"/>
             </CanvasWidget>
-            <BevelledButtonWidget Name="Relay" Style="{Styles/ButtonStyle_310x60}" Size="532, 60" HorizontalAlignment="Center" Margin="0, 3"/>
-            <LabelWidget Name="Error" Size="532, 28" IsVisible="false" FontScale="0.65" Color="255, 120, 120"
+            <CanvasWidget Size="0, 10"/>
+            <BevelledButtonWidget Name="Relay" Style="{Styles/ButtonStyle_310x60}" Size="532, 54" HorizontalAlignment="Center"/>
+            <LabelWidget Name="Error" Size="532, 28" Margin="0, 4" IsVisible="false" FontScale="0.65" Color="255, 120, 120"
                          WordWrap="true" TextAnchor="HorizontalCenter"/>
-            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" Margin="0, 8">
-                <BevelledButtonWidget Name="Connect" Text="[NetPlayScreen:Connect]" Style="{Styles/ButtonStyle_160x60}" Size="140, 60"/>
-                <CanvasWidget Size="24, 0"/>
-                <BevelledButtonWidget Name="Cancel" Text="[TextBoxDialog:2]" Style="{Styles/ButtonStyle_160x60}" Size="140, 60"/>
+            <CanvasWidget Size="0, Infinity"/>
+            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
+                <BevelledButtonWidget Name="Connect" Text="[NetPlayScreen:Connect]" Style="{Styles/ButtonStyle_160x60}"/>
+                <CanvasWidget Size="40, 0"/>
+                <BevelledButtonWidget Name="Cancel" Text="[TextBoxDialog:2]" Style="{Styles/ButtonStyle_160x60}"/>
             </StackPanelWidget>
         </StackPanelWidget>
     </CanvasWidget>

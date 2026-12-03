@@ -79,10 +79,8 @@ public sealed class AuthenticationManagementPanel : ServicePanelWidget
         _actions.ItemColorProvider = action => action is ServiceAction.Remove ? new Color(150, 50, 35) :
             action is ServiceAction.Login ? new Color(50, 150, 35) : null;
         _actions.ItemClicked += Execute;
-        _actions.SetPrimaryItems([ServiceAction.Add, ServiceAction.Login, ServiceAction.Info], [1f, 1f, 1f, 0f]);
-        _actions.SetSecondaryItems(
-            [ServiceAction.Toggle, ServiceAction.Address, ServiceAction.Logout, ServiceAction.Remove]
-        );
+        _actions.SetPrimaryItems([ServiceAction.Add, ServiceAction.Login, ServiceAction.Toggle, ServiceAction.Info]);
+        _actions.SetSecondaryItems([ServiceAction.Address, ServiceAction.Logout, ServiceAction.Remove]);
         Refresh();
     }
 

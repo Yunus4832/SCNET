@@ -34,8 +34,6 @@ public sealed class OnlineContentScreen : Screen
 
     private readonly SelectionDrawerWidget _repositoryFilterDrawer;
 
-    private readonly LabelWidget _searchPlaceholder;
-
     private readonly TextBoxWidget _searchTextBox;
 
     private readonly LabelWidget _statusLabel;
@@ -87,7 +85,6 @@ public sealed class OnlineContentScreen : Screen
         LoadContents(this, AssetManager.Get<XElement>("Screens/OnlineContentScreen"));
         _contentList = Children.Find<ListPanelWidget>("ContentList")!;
         _searchTextBox = Children.Find<TextBoxWidget>("Search")!;
-        _searchPlaceholder = Children.Find<LabelWidget>("SearchPlaceholder")!;
         _typeFilterDrawer = Children.Find<SelectionDrawerWidget>("TypeFilter")!;
         _repositoryFilterDrawer = Children.Find<SelectionDrawerWidget>("RepositoryFilter")!;
         _statusFilterDrawer = Children.Find<SelectionDrawerWidget>("StatusFilter")!;
@@ -102,9 +99,7 @@ public sealed class OnlineContentScreen : Screen
         _statusLabel = Children.Find<LabelWidget>("Status")!;
         _contentList.ItemWidgetFactory = CreateContentWidget;
         _contentList.SelectionChanged += ContentSelectionChanged;
-        _searchPlaceholder.Text = Text("SearchPlaceholder");
         _searchTextBox.MaximumLength = 100;
-        _searchTextBox.TextChanged += _ => UpdateSearchPlaceholder();
         _searchTextBox.FocusLost += _ => ApplySearchText();
         _searchTextBox.Enter += textBox => textBox.HasFocus = false;
         _typeFilterDrawer.ItemTextProvider = item => ((ContentTypeOption)item).Type is { } type
@@ -148,7 +143,6 @@ public sealed class OnlineContentScreen : Screen
         }
 
         _searchTextBox.Text = _search ?? string.Empty;
-        UpdateSearchPlaceholder();
         RefreshFilterDrawers();
         Refresh();
     }
@@ -731,11 +725,6 @@ public sealed class OnlineContentScreen : Screen
 
         _statusFilter = status;
         ApplyFilter();
-    }
-
-    private void UpdateSearchPlaceholder()
-    {
-        _searchPlaceholder.IsVisible = string.IsNullOrEmpty(_searchTextBox.Text);
     }
 
     private IReadOnlyList<ContentRepository> GetSelectedRepositories()

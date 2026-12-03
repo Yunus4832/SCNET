@@ -33,7 +33,7 @@ public sealed class ServerSourceManagementPanel : ServicePanelWidget
 
     private CancellableBusyDialog? _busyDialog;
 
-    private ContentRepositoryDialog? _editor;
+    private DualTextBoxDialog? _editor;
 
     private CancellationTokenSource? _testCancellation;
 
@@ -51,7 +51,7 @@ public sealed class ServerSourceManagementPanel : ServicePanelWidget
         _actionPanel.SetPrimaryItems(
             [SourceAction.AddOrEdit, SourceAction.MoveUp, SourceAction.MoveDown, SourceAction.Test]
         );
-        _actionPanel.SetSecondaryItems([SourceAction.Toggle, SourceAction.Delete], [1f, 1f, 0f, 0f]);
+        _actionPanel.SetSecondaryItems([SourceAction.Toggle, SourceAction.Delete]);
     }
 
     public override void Activate()
@@ -115,7 +115,7 @@ public sealed class ServerSourceManagementPanel : ServicePanelWidget
 
     private void ShowEditor(InstalledServerSource? source)
     {
-        _editor = new ContentRepositoryDialog(
+        _editor = new DualTextBoxDialog(
             source is null ? Text("AddTitle") : Text("EditTitle"),
             CommonText("NameLabel"),
             CommonText("AddressLabel"),

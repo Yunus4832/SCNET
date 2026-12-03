@@ -1,0 +1,27 @@
+<CanvasWidget xmlns="runtime-namespace:Game.Widgets">
+    <CanvasWidget Size="600, 300" ClampToBounds="true" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <BevelledRectangleWidget Style="{Styles/DialogArea}"/>
+        <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="20, 20">
+            <LabelWidget Name="DualTextBoxDialog.Title" Color="255, 255, 255" HorizontalAlignment="Center"/>
+            <CanvasWidget Size="0, Infinity"/>
+            <CanvasWidget Size="532, 50" HorizontalAlignment="Center">
+                <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
+                <TextBoxWidget Name="DualTextBoxDialog.First" Size="Infinity, Infinity" Margin="10, 0"
+                               VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+            </CanvasWidget>
+            <CanvasWidget Size="0, 12"/>
+            <CanvasWidget Size="532, 50" HorizontalAlignment="Center">
+                <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
+                <TextBoxWidget Name="DualTextBoxDialog.Second" Size="Infinity, Infinity" Margin="10, 0"
+                               VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+            </CanvasWidget>
+            <CanvasWidget Size="0, Infinity"/>
+            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
+                <BevelledButtonWidget Name="DualTextBoxDialog.Confirm" Style="{Styles/ButtonStyle_160x60}"/>
+                <CanvasWidget Size="40, 0"/>
+                <BevelledButtonWidget Name="DualTextBoxDialog.Cancel" Text="[TextBoxDialog:2]"
+                                      Style="{Styles/ButtonStyle_160x60}"/>
+            </StackPanelWidget>
+        </StackPanelWidget>
+    </CanvasWidget>
+</CanvasWidget>

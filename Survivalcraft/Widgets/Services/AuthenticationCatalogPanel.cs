@@ -23,8 +23,6 @@ public sealed class AuthenticationCatalogPanel : ServicePanelWidget
 
     private readonly TextBoxWidget _search;
 
-    private readonly LabelWidget _placeholder;
-
     private readonly ListPanelWidget _list;
 
     private readonly LabelWidget _status;
@@ -62,7 +60,6 @@ public sealed class AuthenticationCatalogPanel : ServicePanelWidget
         _actions = Children.Find<ActionPanelWidget>("Actions")!;
         _repositories = Children.Find<SelectionDrawerWidget>("RepositoryFilter")!;
         _search = Children.Find<TextBoxWidget>("Search")!;
-        _placeholder = Children.Find<LabelWidget>("SearchPlaceholder")!;
         _list = Children.Find<ListPanelWidget>("SourceList")!;
         _status = Children.Find<LabelWidget>("Status")!;
         _warnings = Children.Find<LabelWidget>("Warnings")!;
@@ -91,7 +88,6 @@ public sealed class AuthenticationCatalogPanel : ServicePanelWidget
     public override void Activate()
     {
         _generation++;
-        _placeholder.Text = Text("SearchPlaceholder");
         _search.Text = string.Empty;
         Load();
     }
@@ -174,7 +170,6 @@ public sealed class AuthenticationCatalogPanel : ServicePanelWidget
 
     private void ApplySearch()
     {
-        _placeholder.IsVisible = _search.Text.Length == 0;
         var selected = Selected;
         var repository = (_repositories.SelectedItem as RepositoryOption)?.Id;
         var query = _search.Text.Trim();
