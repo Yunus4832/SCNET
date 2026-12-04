@@ -1940,12 +1940,7 @@ public static class BuiltInWorldCommands
             PackageAudience.Global
         );
 
-        return WorldToast(
-            "world.time.changed",
-            "TimeChanged_Message",
-            "已将世界时间设置为 {0}。",
-            ResolveTimePresetName(value)
-        );
+        return WorldToast("world.time.changed", ResolveTimePresetName(value));
     }
 
     private static CommandResult ExecuteTimeAdvance(
@@ -1982,18 +1977,13 @@ public static class BuiltInWorldCommands
             PackageAudience.Global
         );
 
-        return WorldToast(
-            "world.time.advanced",
-            "TimeAdvanced_Message",
-            "已将世界时间推进到 {0}。",
-            ResolveTimePresetName(next.Name)
-        );
+        return WorldToast("world.time.advanced", ResolveTimePresetName(next.Name));
     }
 
-    private static CommandResult WorldToast(string code, string key, string fallback, LocalizedText argument) => new(
+    private static CommandResult WorldToast(string code, LocalizedText message) => new(
         true,
         code,
-        LocalizedText.Format(CommandDescription(key, fallback), argument),
+        message,
         Audience: CommandResultAudience.AllPlayers,
         Presentation: CommandResultPresentation.Toast
     );

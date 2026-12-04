@@ -4210,8 +4210,6 @@
         "AuthUnclaimedStatus_Message": "Права администратора сервера не получены; код должен отправить онлайн-игрок.",
         "AuthCode_Message": "Код получения прав: {0}\nОнлайн-игрок должен выполнить /auth claim {0}",
         "AuthRegenerated_Message": "Новый код получения прав: {0}\nОнлайн-игрок должен выполнить /auth claim {0}",
-        "TimeChanged_Message": "Время мира установлено на {0}.",
-        "TimeAdvanced_Message": "Время мира переведено на {0}.",
         "ServerStopping_Message": "Сервер сохраняется и останавливается.",
         "ServerOnly_Message": "Эту операцию можно выполнить только на сервере.",
         "PlayerNotFound_Message": "Игрок не найден: {0}.",

@@ -4210,8 +4210,6 @@
         "AuthUnclaimedStatus_Message": "服务器尚未认领，必须由在线玩家提交认领码。",
         "AuthCode_Message": "认领码：{0}\n在线玩家执行 /auth claim {0}",
         "AuthRegenerated_Message": "已重新生成认领码：{0}\n在线玩家执行 /auth claim {0}",
-        "TimeChanged_Message": "已将世界时间设置为 {0}。",
-        "TimeAdvanced_Message": "已将世界时间推进到 {0}。",
         "ServerStopping_Message": "服务端正在保存并停止。",
         "ServerOnly_Message": "该操作只能在服务器上执行。",
         "PlayerNotFound_Message": "找不到玩家：{0}。",

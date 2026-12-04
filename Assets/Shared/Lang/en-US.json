@@ -4210,8 +4210,6 @@
         "AuthUnclaimedStatus_Message": "Server administration is unclaimed; an online player must submit the claim code.",
         "AuthCode_Message": "Claim code: {0}\nAn online player should run /auth claim {0}",
         "AuthRegenerated_Message": "Claim code regenerated: {0}\nAn online player should run /auth claim {0}",
-        "TimeChanged_Message": "World time set to {0}.",
-        "TimeAdvanced_Message": "World time advanced to {0}.",
         "ServerStopping_Message": "The server is saving and stopping.",
         "ServerOnly_Message": "This operation can only be executed on the server.",
         "PlayerNotFound_Message": "Player not found: {0}.",

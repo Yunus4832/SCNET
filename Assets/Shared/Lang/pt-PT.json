@@ -4210,8 +4210,6 @@
         "AuthUnclaimedStatus_Message": "A administração do servidor não foi reivindicada; um jogador online deve enviar o código.",
         "AuthCode_Message": "Código de reivindicação: {0}\nUm jogador online deve executar /auth claim {0}",
         "AuthRegenerated_Message": "Código regenerado: {0}\nUm jogador online deve executar /auth claim {0}",
-        "TimeChanged_Message": "Hora do mundo definida para {0}.",
-        "TimeAdvanced_Message": "Hora do mundo avançada para {0}.",
         "ServerStopping_Message": "O servidor está a guardar e a parar.",
         "ServerOnly_Message": "Esta operação só pode ser executada no servidor.",
         "PlayerNotFound_Message": "Jogador não encontrado: {0}.",
