@@ -15,8 +15,6 @@ public class ComponentIntroPresentation : Component, IUpdateable
 
     private readonly StateMachine _stateMachine = new();
 
-    private SubsystemTerrain _subsystemTerrain = null!;
-
     private SubsystemTime _subsystemTime = null!;
 
     private bool _inactive;
@@ -28,6 +26,10 @@ public class ComponentIntroPresentation : Component, IUpdateable
     private Entity? _ship;
 
     private IntroCamera? _introCamera;
+
+    private Vector3 _shipPosition;
+
+    private Vector2 _oceanDirection;
 
     private bool CanPresent => !_inactive &&
                                WorldRuntimeContext.IsProjectActive(Project) &&
@@ -57,9 +59,11 @@ public class ComponentIntroPresentation : Component, IUpdateable
         if (!WorldRuntimeContext.For(Project).HasPresentation) { return; }
 
         _subsystemTime = Project.FindSubsystem<SubsystemTime>(true)!;
-        _subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true)!;
         _componentCharacter = Entity.FindComponent<ComponentCharacter>(true)!;
-        _playIntro = Entity.FindComponent<ComponentIntro>(true)!.PlayIntro;
+        var intro = Entity.FindComponent<ComponentIntro>(true)!;
+        _playIntro = intro.PlayIntro;
+        _shipPosition = intro.ShipPosition;
+        _oceanDirection = intro.OceanDirection;
         _stateMachine.AddState(
             "ShipView",
             ShipViewEnter,
@@ -71,29 +75,8 @@ public class ComponentIntroPresentation : Component, IUpdateable
     private void ShipViewEnter()
     {
         _startTime = _subsystemTime.GameTime;
-        var componentBody = _componentCharacter.Entity.FindComponent<ComponentBody>(true)!;
-        var vector = ComponentIntro.FindOceanDirection(
-            _subsystemTerrain.Environment,
-            componentBody.Position.XZ
-        );
-        var searchCenter = componentBody.Position.XZ + 25f * vector;
+        var vector = _oceanDirection == Vector2.Zero ? Vector2.UnitY : _oceanDirection;
         var isPlayerMounted = _componentCharacter.ComponentRider.Mount != null;
-        var bestPosition = searchCenter;
-        var bestScore = float.MinValue;
-        for (var i = Terrain.ToCell(searchCenter.Y) - 15; i < Terrain.ToCell(searchCenter.Y) + 15; i++)
-        {
-            for (var j = Terrain.ToCell(searchCenter.X) - 15; j < Terrain.ToCell(searchCenter.X) + 15; j++)
-            {
-                var candidateScore = ScoreShipPosition(componentBody.Position.XZ, j, i);
-                if (!(candidateScore > bestScore))
-                {
-                    continue;
-                }
-
-                bestScore = candidateScore;
-                bestPosition = new Vector2(j, i);
-            }
-        }
 
         var databaseObject = Project.GameDatabase.Database.FindDatabaseObject(
             "IntroShip",
@@ -103,7 +86,7 @@ public class ComponentIntroPresentation : Component, IUpdateable
         var valuesDictionary = new ValuesDictionary();
         valuesDictionary.PopulateFromDatabaseObject(databaseObject);
         var entity = Project.CreateEntity(valuesDictionary);
-        var shipPosition = new Vector3(bestPosition.X, _subsystemTerrain.Environment.OceanLevel + 0.5f, bestPosition.Y);
+        var shipPosition = _shipPosition;
         entity.FindComponent<ComponentFrame>(true)!.Position = shipPosition;
         entity.FindComponent<ComponentIntroShip>(true)!.Heading = Vector2.Angle(vector, -Vector2.UnitY);
         Project.AddEntity(entity);
@@ -178,49 +161,6 @@ public class ComponentIntroPresentation : Component, IUpdateable
             _componentCharacter.Entity.FindComponent<ComponentCharacterPresentation>(true)!.GameWidget
                 .FindCamera<FppCamera>()!;
         _stateMachine.TransitionTo(string.Empty);
-    }
-
-    private float ScoreShipPosition(Vector2 playerPosition, int x, int z)
-    {
-        var score = 0f;
-        var shoreDistance = _subsystemTerrain.Environment.CalculateOceanShoreDistance(x, z);
-        if (shoreDistance > -8f)
-        {
-            score -= 100f;
-        }
-
-        score -= 0.25f * shoreDistance;
-        var playerDistance = Vector2.Distance(playerPosition, new Vector2(x, z));
-        score -= MathUtils.Abs(playerDistance - 20f);
-        var waterDepth = 0;
-        var chunkAtCell = _subsystemTerrain.Terrain.GetChunkAtCell(x, z, false);
-        if (chunkAtCell is { HasCurrentHeightData: true })
-        {
-            var oceanLevel = _subsystemTerrain.Environment.OceanLevel;
-            var sampleY = oceanLevel;
-            while (sampleY >= oceanLevel - 5 && sampleY >= 0)
-            {
-                var cellContentsFast = chunkAtCell.GetCellContentsFast(x & 0xF, sampleY, z & 0xF);
-                if (cellContentsFast != 18 && cellContentsFast != 92)
-                {
-                    break;
-                }
-
-                sampleY--;
-                waterDepth++;
-            }
-        }
-        else
-        {
-            waterDepth = 2;
-        }
-
-        if (waterDepth < 2)
-        {
-            score -= 100f;
-        }
-
-        return score + 2f * waterDepth;
     }
 
     private void QueueMessage(double delay, Action action)

@@ -82,7 +82,7 @@ public sealed class WorldSnapshotCodecTest
         var message = new BootstrapPackage
         {
             Epoch = _identity,
-            World = new WorldMetadata("Test", 123, 0, 20),
+            World = new WorldMetadata("Test", 0, 20),
             ClientList = new ClientListPackage
             {
                 List =

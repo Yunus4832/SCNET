@@ -107,10 +107,10 @@ public class LoadToolTest
     [InlineData(byte.MaxValue, false)]
     public void BootstrapWorldMetadataPreventsUnsupportedGameModes(byte mode, bool supported)
     {
-        var world = new WorldMetadata("LoadWorld", 123, mode, 20);
+        var world = new WorldMetadata("LoadWorld", mode, 20);
         if (supported)
         {
-            Assert.Equal(new LoadWorldInfo("LoadWorld", 123, "Creative", 20), LoadWorldInfo.Read(world));
+            Assert.Equal(new LoadWorldInfo("LoadWorld", "Creative", 20), LoadWorldInfo.Read(world));
         }
         else
         {

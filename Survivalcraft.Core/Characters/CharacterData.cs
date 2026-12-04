@@ -947,6 +947,21 @@ public partial class CharacterData : IDisposable
             value5 = SubsystemGameInfo.WorldSettings.GameMode <= GameMode.Survival ? 1 : 0;
         }
 
+        var playIntro = spawnMode == SpawnMode.InitialIntro;
+        var oceanDirection = ComponentIntro.FindOceanDirection(_subsystemTerrain.Environment, position.XZ);
+        var introValues = new ValuesDictionary
+        {
+            { "PlayIntro", playIntro }
+        };
+        if (playIntro)
+        {
+            introValues.SetValue(
+                "ShipPosition",
+                ComponentIntro.FindShipPosition(_subsystemTerrain, position.XZ, oceanDirection)
+            );
+            introValues.SetValue("OceanDirection", oceanDirection);
+        }
+
         var overrides = new ValuesDictionary
         {
             {
@@ -958,10 +973,7 @@ public partial class CharacterData : IDisposable
             },
             {
                 "Intro",
-                new ValuesDictionary
-                {
-                    { "PlayIntro", spawnMode == SpawnMode.InitialIntro }
-                }
+                introValues
             },
             {
                 "Clothing",
@@ -1021,12 +1033,11 @@ public partial class CharacterData : IDisposable
             }
         };
 
-        var v = ComponentIntro.FindOceanDirection(_subsystemTerrain.Environment, position.XZ);
         var entityTemplateName = CharacterSex == CharacterSex.Male ? "MaleCharacter" : "FemaleCharacter";
         var entity2 = DatabaseManager.CreateEntity(Project, entityTemplateName, overrides, true)!;
         var body = entity2.FindComponent<ComponentBody>(true)!;
         body.Position = position;
-        body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Vector2.Angle(v, -Vector2.UnitY));
+        body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Vector2.Angle(oceanDirection, -Vector2.UnitY));
         body.NetPosition = new NetPosition(body.Position);
         body.NetRotation = new NetRotation(body.Rotation);
 

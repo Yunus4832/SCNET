@@ -1,5 +1,13 @@
 # 变更日志
 
+## 2026-12-04
+
+### 游戏协议包 0.1.6
+
+- 从 `WorldMetadata` 移除 `Seed` 字段；权威端发送给客户端的启动快照自动剥离 `WorldSeed` 与 `WorldSeedString`，并限制 `SubsystemTerrain.Environment` 仅在权威端创建。
+- 开场船只停靠位置（`ShipPosition`）与海域方向（`OceanDirection`）改为在权威端创建首位角色时计算并通过 `ComponentIntro` 同步给客户端，移除客户端游戏内种子的展示与依赖。
+- 联机协议兼容代际 `GameProtocolVersion` 保持 `1`，未发布阶段不保留旧测试协议兼容。
+
 ## 2026-12-02
 
 ### 领地石 0.1.13

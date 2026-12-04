@@ -122,12 +122,6 @@ public class GameMenuDialog : Dialog
                 subsystemGameInfo.WorldSettings.Generator.Definition.NameKey
             )
         );
-        var seed = subsystemGameInfo.WorldSettings.Seed;
-        AddStat(
-            stackPanelWidget,
-            Localization.ClientLanguage.Catalog.Get(_typeName, 8),
-            !string.IsNullOrEmpty(seed) ? seed : Localization.ClientLanguage.Catalog.Get(_typeName, 9)
-        );
         var generator = subsystemGameInfo.WorldSettings.Generator;
         foreach (var parameter in generator.Definition.Parameters)
         {

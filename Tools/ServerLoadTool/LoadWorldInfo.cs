@@ -1,6 +1,6 @@
 namespace ServerLoadTool;
 
-public sealed record LoadWorldInfo(string Name, int Seed, string Mode, ushort MaximumPlayers)
+public sealed record LoadWorldInfo(string Name, string Mode, ushort MaximumPlayers)
 {
     // Creative is represented by 0 in game metadata.
     private const byte _creativeMode = 0;
@@ -14,6 +14,6 @@ public sealed record LoadWorldInfo(string Name, int Seed, string Mode, ushort Ma
             );
         }
 
-        return new LoadWorldInfo(world.Name, world.Seed, "Creative", world.MaximumPlayers);
+        return new LoadWorldInfo(world.Name, "Creative", world.MaximumPlayers);
     }
 }

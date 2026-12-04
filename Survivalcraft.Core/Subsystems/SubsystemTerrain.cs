@@ -134,7 +134,12 @@ public class SubsystemTerrain : Subsystem, IUpdateable
 
     private ITerrainContentsGenerator? _contentsGenerator;
 
-    public ITerrainEnvironment Environment { get; private set; } = null!;
+    private ITerrainEnvironment? _environment;
+
+    public ITerrainEnvironment Environment => _environment ??
+                                              throw new InvalidOperationException(
+                                                  "Replica terrain does not own an authoritative terrain environment."
+                                              );
 
     public ITerrainContentsGenerator TerrainContentsGenerator => _contentsGenerator ??
                                                                  throw new InvalidOperationException(
@@ -906,12 +911,7 @@ public class SubsystemTerrain : Subsystem, IUpdateable
             var serializer = new TerrainChunkSerializer(SubsystemGameInfo.DirectoryName);
             TerrainSerializer = serializer;
             TerrainSaveCoordinator = new TerrainSaveCoordinator(serializer.SaveSnapshot);
-        }
-
-        Environment = TerrainEnvironment.Create(SubsystemGameInfo.WorldSettings, SubsystemGameInfo.WorldSeed);
-
-        if (Runtime.IsAuthority)
-        {
+            _environment = TerrainEnvironment.Create(SubsystemGameInfo.WorldSettings, SubsystemGameInfo.WorldSeed);
             _contentsGenerator = CreateTerrainContentsGenerator(Terrain);
             var generation = new AuthoritativeChunkGenerationPipeline(
                 TerrainContentsGenerator,

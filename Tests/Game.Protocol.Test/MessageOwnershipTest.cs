@@ -71,7 +71,7 @@ public sealed class MessageOwnershipTest
         var data = new byte[] { 1, 2, 3 };
         var original = new BootstrapPackage
         {
-            World = new WorldMetadata("World", 7, 0, 8), Epoch = Guid.NewGuid(), BlockMapping = mapping,
+            World = new WorldMetadata("World", 0, 8), Epoch = Guid.NewGuid(), BlockMapping = mapping,
             ClientList = new ClientListPackage { List = clients }, ProjectData = data, TextureData = data
         };
         var captured = Assert.IsType<BootstrapPackage>(ProtocolMessageOwnership.Capture(original));

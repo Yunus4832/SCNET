@@ -64,14 +64,18 @@ public class SubsystemGameInfo : Subsystem, IUpdateable
         WorldSettings.Load(valuesDictionary);
         DirectoryName = valuesDictionary.GetValue<string>("WorldDirectoryName");
         TotalElapsedGameTime = valuesDictionary.GetValue<double>("TotalElapsedGameTime");
-        WorldSeed = valuesDictionary.GetValue<int>("WorldSeed");
+        WorldSeed = valuesDictionary.GetValue("WorldSeed", 0);
         ServerAdministrationClaimed = valuesDictionary.GetValue("ServerAdministrationClaimed", false);
     }
 
     public override void Save(ValuesDictionary valuesDictionary)
     {
-        WorldSettings.Save(valuesDictionary, false);
-        valuesDictionary.SetValue("WorldSeed", WorldSeed);
+        WorldSettings.Save(valuesDictionary, false, !Project.SendToClientMode);
+        if (!Project.SendToClientMode)
+        {
+            valuesDictionary.SetValue("WorldSeed", WorldSeed);
+        }
+
         valuesDictionary.SetValue("TotalElapsedGameTime", TotalElapsedGameTime);
         valuesDictionary.SetValue("ServerAdministrationClaimed", ServerAdministrationClaimed);
     }

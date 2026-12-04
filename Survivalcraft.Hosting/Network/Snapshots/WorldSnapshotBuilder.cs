@@ -28,7 +28,6 @@ public static class WorldSnapshotBuilder
         var info = project.FindSubsystem<SubsystemGameInfo>(true)!;
         return new WorldMetadata(
             info.WorldSettings.Name,
-            info.WorldSeed,
             ProtocolEnum.Encode(info.WorldSettings.GameMode),
             info.WorldSettings.MaxOnlinePlayerCount
         );

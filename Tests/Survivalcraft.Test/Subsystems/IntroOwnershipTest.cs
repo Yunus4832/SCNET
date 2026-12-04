@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
+using Engine.Core.Mathematics;
 using Engine.Core.Runtime;
 
 using EntitySystem.Core;
@@ -30,15 +31,23 @@ public sealed class IntroOwnershipTest
         var intro = new ComponentIntro();
         project.InitializeComponent(intro);
         var values = new ValuesDictionary();
+        var shipPosition = new Vector3(12f, 64.5f, -18f);
+        var oceanDirection = new Vector2(0.6f, -0.8f);
         values.SetValue("PlayIntro", true);
+        values.SetValue("ShipPosition", shipPosition);
+        values.SetValue("OceanDirection", oceanDirection);
         intro.Load(values, null!);
         intro.AcknowledgePresentation();
         var saved = new ValuesDictionary();
         intro.Save(saved, null!);
         Assert.Equal(expected, saved.GetValue<bool>("PlayIntro"));
+        Assert.Equal(shipPosition, saved.GetValue<Vector3>("ShipPosition"));
+        Assert.Equal(oceanDirection, saved.GetValue<Vector2>("OceanDirection"));
         var restored = new ComponentIntro();
         restored.Load(saved, null!);
         Assert.Equal(expected, restored.PlayIntro);
+        Assert.Equal(shipPosition, restored.ShipPosition);
+        Assert.Equal(oceanDirection, restored.OceanDirection);
         Assert.False(intro is IUpdateable);
     }
 
@@ -127,5 +136,40 @@ public sealed class IntroOwnershipTest
         view.OnEntityAdded();
         ((Action)request.GetType().GetField("Action")!.GetValue(request)!)();
         Assert.False(called);
+    }
+
+    [Fact]
+    public void AuthorityGameInfoStripsSeedsWhenSendingToClientAndClientDefaultsCleanly()
+    {
+        using var authorityProject = new RuntimeTestProject(RuntimeSide.Authority);
+        var authorityInfo = new SubsystemGameInfo
+        {
+            WorldSettings = new WorldSettings { Name = "Seeded", Seed = "secret-seed" },
+            WorldSeed = 424242,
+            DirectoryName = "seeded",
+            TotalElapsedGameTime = 12.5
+        };
+        authorityProject.AddSubsystem(authorityInfo);
+
+        var persistenceValues = new ValuesDictionary();
+        authorityInfo.Save(persistenceValues);
+        Assert.Equal(424242, persistenceValues.GetValue<int>("WorldSeed"));
+        Assert.Equal("secret-seed", persistenceValues.GetValue<string>("WorldSeedString"));
+
+        authorityProject.SendToClientMode = true;
+        var bootstrapValues = new ValuesDictionary();
+        authorityInfo.Save(bootstrapValues);
+        Assert.False(bootstrapValues.ContainsKey("WorldSeed"));
+        Assert.False(bootstrapValues.ContainsKey("WorldSeedString"));
+
+        using var clientProject = new RuntimeTestProject(RuntimeSide.Client);
+        clientProject.AddSubsystem(new SubsystemTimeOfDay());
+        clientProject.AddSubsystem(new SubsystemTime());
+        var clientInfo = new SubsystemGameInfo();
+        clientProject.AddSubsystem(clientInfo);
+        bootstrapValues.SetValue("WorldDirectoryName", "client");
+        clientInfo.Load(bootstrapValues);
+        Assert.Equal(0, clientInfo.WorldSeed);
+        Assert.Equal(string.Empty, clientInfo.WorldSettings.Seed);
     }
 }

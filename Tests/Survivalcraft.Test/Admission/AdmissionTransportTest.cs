@@ -284,7 +284,7 @@ public sealed class AdmissionTransportTest
             var early = new BootstrapPackage
             {
                 Epoch = Guid.NewGuid(),
-                World = new WorldMetadata("early", 1, ProtocolEnum.Encode(GameMode.Creative), 20),
+                World = new WorldMetadata("early", ProtocolEnum.Encode(GameMode.Creative), 20),
                 ClientList = ClientPackageBuilder.Snapshot([earlyPlayer])
             };
             earlyWorld.Close();

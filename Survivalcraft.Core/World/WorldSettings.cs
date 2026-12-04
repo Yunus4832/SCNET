@@ -140,7 +140,7 @@ public class WorldSettings
         RandomSpawnPosition = valuesDictionary.GetValue("RandomSpawnPosition", RandomSpawnPosition);
     }
 
-    public void Save(ValuesDictionary valuesDictionary, bool liveModifiableParametersOnly)
+    public void Save(ValuesDictionary valuesDictionary, bool liveModifiableParametersOnly, bool includeSeed = true)
     {
         valuesDictionary.SetValue("WorldName", Name);
         valuesDictionary.SetValue("GameMode", GameMode);
@@ -162,7 +162,11 @@ public class WorldSettings
         valuesDictionary.SetValue("IsFriendlyFireEnabled", IsFriendlyFireEnabled);
         if (!liveModifiableParametersOnly)
         {
-            valuesDictionary.SetValue("WorldSeedString", Seed);
+            if (includeSeed)
+            {
+                valuesDictionary.SetValue("WorldSeedString", Seed);
+            }
+
             Generator.Save(valuesDictionary);
             valuesDictionary.SetValue("StartingPositionMode", StartingPositionMode);
         }

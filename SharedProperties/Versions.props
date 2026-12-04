@@ -20,7 +20,7 @@
         <ToolsVersion>0.1.8</ToolsVersion>
         <AuthenticationServerVersion>0.1.2</AuthenticationServerVersion>
         <AuthenticationProtocolPackageVersion>0.1.2</AuthenticationProtocolPackageVersion>
-        <GameProtocolPackageVersion>0.1.5</GameProtocolPackageVersion>
+        <GameProtocolPackageVersion>0.1.6</GameProtocolPackageVersion>
         <GameProtocolVersion>1</GameProtocolVersion>
         <AndroidReleaseCode>10</AndroidReleaseCode>
     </PropertyGroup>
