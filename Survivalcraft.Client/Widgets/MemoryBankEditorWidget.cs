@@ -16,8 +16,6 @@ public sealed class MemoryBankEditorWidget : CanvasWidget, IGameInputCapturingWi
 
     private const int _rowsPerPage = 4;
 
-    private const string _languageSection = nameof(MemoryBankEditorWidget);
-
     private static readonly Key[] _digitKeys =
     [
         Key.Number0, Key.Number1, Key.Number2, Key.Number3, Key.Number4,
@@ -152,7 +150,7 @@ public sealed class MemoryBankEditorWidget : CanvasWidget, IGameInputCapturingWi
     private void CreateTable()
     {
         var header = CreateRowCanvas(32f);
-        AddLabel(header, Text("Address"), 0f, 48f, Color.White);
+        AddLabel(header, "#", 0f, 48f, Color.White);
         AddLabel(header, "0123", 50f, 130f, Color.White);
         AddLabel(header, "4567", 187f, 130f, Color.White);
         AddLabel(header, "89AB", 324f, 130f, Color.White);
@@ -209,9 +207,9 @@ public sealed class MemoryBankEditorWidget : CanvasWidget, IGameInputCapturingWi
         }
 
         _tabButton = CreateKeyButton("Tab");
-        _backspaceButton = CreateKeyButton("<");
-        _saveButton = CreateKeyButton(Text("Save"));
-        _cancelButton = CreateKeyButton(Text("Cancel"));
+        _backspaceButton = CreateIconKeyButton("Textures/Atlas/Backspace");
+        _saveButton = CreateIconKeyButton("Textures/Atlas/Save");
+        _cancelButton = CreateIconKeyButton("Textures/Atlas/Cancel");
         AddKeyButton(_tabButton, 6, 1);
         AddKeyButton(_backspaceButton, 7, 1);
         AddKeyButton(_saveButton, 8, 1);
@@ -366,6 +364,24 @@ public sealed class MemoryBankEditorWidget : CanvasWidget, IGameInputCapturingWi
         };
     }
 
+    private static BevelledButtonWidget CreateIconKeyButton(string iconAsset)
+    {
+        var button = new BevelledButtonWidget
+        {
+            Text = string.Empty,
+            Size = new Vector2(58f, 54f),
+            Margin = new Vector2(1f),
+            Subtexture = TextureAtlasManager.GetSubtexture(iconAsset)
+        };
+        var image = button.Children.Find<RectangleWidget>("BevelledButton.Image")!;
+        image.Size = new Vector2(26f, 26f);
+        image.HorizontalAlignment = WidgetAlignment.Center;
+        image.VerticalAlignment = WidgetAlignment.Center;
+        image.OutlineColor = Color.Transparent;
+        image.IsVisible = true;
+        return button;
+    }
+
     private void AddKeyButton(ButtonWidget button, int column, int row)
     {
         _keypad.Children.Add(button);
@@ -387,10 +403,5 @@ public sealed class MemoryBankEditorWidget : CanvasWidget, IGameInputCapturingWi
         parent.Children.Add(label);
         SetPosition(label, new Vector2(x, 0f));
         return label;
-    }
-
-    private static string Text(string key)
-    {
-        return Localization.ClientLanguage.Catalog.GetContentWidgets(_languageSection, key);
     }
 }

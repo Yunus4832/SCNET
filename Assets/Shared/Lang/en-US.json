@@ -3570,11 +3570,6 @@
             "Save": "Save",
             "Cancel": "Cancel"
         },
-        "MemoryBankEditorWidget": {
-            "Save": "Save",
-            "Cancel": "Cancel",
-            "Address": "Address"
-        },
         "SettingsDiagnosticsScreen": [
             "Diagnostics and Compatibility",
             "Display Debug Information",

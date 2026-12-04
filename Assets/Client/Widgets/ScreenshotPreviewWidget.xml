@@ -17,6 +17,9 @@
                 <BevelledRectangleWidget Name="SaveCircle" DirectionalLight="0" AmbientLight="1" BevelSize="1.5"
                                          RoundingRadius="32" RoundingCount="12" CenterColor="36, 138, 60, 155"
                                          BevelColor="150, 240, 170, 175" ShadowColor="0, 0, 0, 110" ShadowSize="6"/>
+                <RectangleWidget Size="38, 38" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Subtexture="{Textures/Atlas/Confirm}" FillColor="245, 248, 252, 255"
+                                 OutlineColor="0, 0, 0, 0" IsHitTestVisible="false"/>
                 <ClickableWidget Name="SaveButton"/>
             </CanvasWidget>
             <CanvasWidget Size="36, 0"/>
@@ -24,6 +27,9 @@
                 <BevelledRectangleWidget Name="DiscardCircle" DirectionalLight="0" AmbientLight="1" BevelSize="1.5"
                                          RoundingRadius="32" RoundingCount="12" CenterColor="24, 28, 36, 155"
                                          BevelColor="255, 255, 255, 145" ShadowColor="0, 0, 0, 110" ShadowSize="6"/>
+                <RectangleWidget Size="38, 38" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Subtexture="{Textures/Atlas/Cancel}" FillColor="245, 248, 252, 255"
+                                 OutlineColor="0, 0, 0, 0" IsHitTestVisible="false"/>
                 <ClickableWidget Name="DiscardButton"/>
             </CanvasWidget>
         </StackPanelWidget>

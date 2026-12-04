@@ -3570,11 +3570,6 @@
             "Save": "保存",
             "Cancel": "取消"
         },
-        "MemoryBankEditorWidget": {
-            "Save": "保存",
-            "Cancel": "取消",
-            "Address": "地址"
-        },
         "SettingsDiagnosticsScreen": [
             "诊断与兼容设置",
             "显示调试信息",

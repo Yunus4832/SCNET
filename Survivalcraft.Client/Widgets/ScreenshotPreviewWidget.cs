@@ -71,9 +71,6 @@ public class ScreenshotPreviewWidget : CanvasWidget
         _previewImage = new RoundedImageWidget(_previewTexture, _cornerRadius);
         _photoFrame.Children.Insert(1, _previewImage);
 
-        Children.Find<CanvasWidget>("SaveButtonContainer")!.Children.Add(new IconOverlayWidget(true));
-        Children.Find<CanvasWidget>("DiscardButtonContainer")!.Children.Add(new IconOverlayWidget(false));
-
         UpdatePreviewSize(new Vector2(640f, 360f));
     }
 
@@ -250,68 +247,6 @@ public class ScreenshotPreviewWidget : CanvasWidget
             {
                 var angle = MathUtils.Lerp(startAngle, endAngle, i / (float)_cornerSegments);
                 buffer[index++] = center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
-            }
-        }
-    }
-
-    private sealed class IconOverlayWidget : Widget
-    {
-        private readonly bool _isCheckmark;
-
-        public IconOverlayWidget(bool isCheckmark)
-        {
-            _isCheckmark = isCheckmark;
-            IsHitTestVisible = false;
-            IsDrawRequired = true;
-        }
-
-        public override void Draw(DrawContext dc)
-        {
-            var batch = dc.PrimitivesRenderer2D.FlatBatch(1, DepthStencilState.None);
-            var start = batch.TriangleVertices.Count;
-            var size = ActualSize;
-            var color = new Color(245, 248, 252, 255);
-            var halfThickness = 2.6f * MathF.Min(size.X, size.Y) / 64f;
-            if (_isCheckmark)
-            {
-                var p1 = new Vector2(size.X * 0.30f, size.Y * 0.52f);
-                var p2 = new Vector2(size.X * 0.44f, size.Y * 0.66f);
-                var p3 = new Vector2(size.X * 0.72f, size.Y * 0.34f);
-                QueueRoundSegment(batch, p1, p2, halfThickness, color);
-                QueueRoundSegment(batch, p2, p3, halfThickness, color);
-            }
-            else
-            {
-                var a1 = new Vector2(size.X * 0.34f, size.Y * 0.34f);
-                var a2 = new Vector2(size.X * 0.66f, size.Y * 0.66f);
-                var b1 = new Vector2(size.X * 0.66f, size.Y * 0.34f);
-                var b2 = new Vector2(size.X * 0.34f, size.Y * 0.66f);
-                QueueRoundSegment(batch, a1, a2, halfThickness, color);
-                QueueRoundSegment(batch, b1, b2, halfThickness, color);
-            }
-
-            batch.TransformTriangles(GlobalTransform, start);
-        }
-
-        private static void QueueRoundSegment(FlatBatch2D batch, Vector2 a, Vector2 b, float halfThickness, Color color)
-        {
-            var dir = Vector2.Normalize(b - a);
-            var perp = new Vector2(-dir.Y, dir.X) * halfThickness;
-            batch.QueueQuad(a - perp, a + perp, b + perp, b - perp, 0f, color);
-            QueueDisc(batch, a, halfThickness, color);
-            QueueDisc(batch, b, halfThickness, color);
-        }
-
-        private static void QueueDisc(FlatBatch2D batch, Vector2 center, float radius, Color color)
-        {
-            const int segments = 10;
-            var prev = center + new Vector2(radius, 0f);
-            for (var i = 1; i <= segments; i++)
-            {
-                var angle = i * MathF.Tau / segments;
-                var next = center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
-                batch.QueueTriangle(center, prev, next, 0f, color);
-                prev = next;
             }
         }
     }

@@ -3570,11 +3570,6 @@
             "Save": "Guardar",
             "Cancel": "Cancelar"
         },
-        "MemoryBankEditorWidget": {
-            "Save": "Guardar",
-            "Cancel": "Cancelar",
-            "Address": "Endereço"
-        },
         "SettingsDiagnosticsScreen": [
             "Diagnóstico e compatibilidade",
             "Mostrar informações de depuração",

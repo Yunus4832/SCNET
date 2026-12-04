@@ -3570,11 +3570,6 @@
             "Save": "Сохранить",
             "Cancel": "Отмена"
         },
-        "MemoryBankEditorWidget": {
-            "Save": "Сохранить",
-            "Cancel": "Отмена",
-            "Address": "Адрес"
-        },
         "SettingsDiagnosticsScreen": [
             "Диагностика и совместимость",
             "Показывать отладочную информацию",
