@@ -1420,7 +1420,7 @@ public class NetNode
     private void PeerDisconnectedEvent(NetworkConnection peer, NetworkDisconnectInfo disconnectInfo)
     {
         AdmissionController?.Forget(peer);
-        Log.Information($"{peer.TransportEndpoint}连接关闭: " + disconnectInfo.Reason);
+        Log.Information($"Connection closed for {peer.TransportEndpoint}: {disconnectInfo.Reason}");
         var str = DecodeDisconnectReason(disconnectInfo);
 
         if (Role == NodeRole.Client)
@@ -1491,7 +1491,6 @@ public class NetNode
 
     public void AddPendingHandlePackage(ReceivedPackage package)
     {
-        Log.Debug("[排队]添加到处理队列：" + package.Package.GetType().Name);
         if (package.Context.Runtime.IsClosed)
         {
             (package.Package as IDisposable)?.Dispose();
@@ -1630,7 +1629,7 @@ public class NetNode
     /// </summary>
     private void ConnectionRequestEvent(NetworkConnectionRequest request)
     {
-        Log.Information("接收到连接请求 " + request.TransportEndpoint);
+        Log.Information($"Received connection request from {request.TransportEndpoint}.");
 
         if (Runtime.Project == null)
         {
@@ -1644,8 +1643,9 @@ public class NetNode
         }
         else if (PendingClient != null)
         {
-            Log.Information($"Too Many Request And Reject Current Request:{request.TransportEndpoint}");
-            Log.Information($"Current Pending Client:{PendingClient}");
+            Log.Warning(
+                $"Rejecting connection request from {request.TransportEndpoint}: another client join is already pending ({PendingClient})."
+            );
             SendWriterFromPackage(
                 new ConnectionRejectPackage(
                     ConnectionMessages.Create(
@@ -1780,7 +1780,7 @@ public class NetNode
                 _broadcastHost.DatagramReceived += HandleBroadcastDatagram;
             }
 
-            Log.Information($"开启服务器成功，端口 {_host.LocalPort}");
+            Log.Information($"Server listening on port {_host.LocalPort}.");
             Log.Information($"Server identity: {_host.LocalIdentity.Address}");
             CurrentStage = Stage.Connected;
             Role = NodeRole.Authority;
@@ -1840,7 +1840,7 @@ public class NetNode
         if (client is not null)
         {
             AgreeOnPendingPeer.Remove(client.ID);
-            Log.Debug($"Client[{client.ID}]已收到Client[{PendingClient?.ID}]加入通知");
+            Log.Debug($"Client[{client.ID}] acknowledged join of Client[{PendingClient?.ID}].");
         }
 
         if (AgreeOnPendingPeer.Count != 0 || PendingClient == null)
@@ -1860,7 +1860,7 @@ public class NetNode
             return;
         }
 
-        Log.Debug($"Client[{admitted.ID}]传输连接完成，开始Bootstrap");
+        Log.Debug($"Client[{admitted.ID}] transport connected; starting bootstrap.");
     }
 
     public void BeginClientBootstrap(Client client)

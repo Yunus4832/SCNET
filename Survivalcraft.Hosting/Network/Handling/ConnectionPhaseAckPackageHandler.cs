@@ -16,14 +16,14 @@ public sealed class ConnectionPhaseAckPackageHandler : PackageHandlerBase<Connec
             case ConnectionPhase.BootstrapApplied when context.Sender.ConnectionPhase == ConnectionPhase.BootstrapSent:
                 context.Sender.ConnectionPhase = ConnectionPhase.BootstrapApplied;
                 context.Sender.State = ClientState.ProjectLoaded;
-                Log.Debug($"Client[{context.Sender.ID}]已应用Bootstrap，发送初始世界快照");
+                Log.Debug($"Client[{context.Sender.ID}] applied bootstrap; sending initial world snapshot.");
                 netNode.OnClientBootstrapApplied?.Invoke(context.Sender);
                 break;
             case ConnectionPhase.WorldSnapshotApplied
                 when context.Sender.ConnectionPhase == ConnectionPhase.WorldSnapshotSent:
                 context.Sender.ConnectionPhase = ConnectionPhase.WorldSnapshotApplied;
                 context.Sender.ConnectionPhase = ConnectionPhase.Live;
-                Log.Debug($"Client[{context.Sender.ID}]已应用初始世界快照，进入Live");
+                Log.Debug($"Client[{context.Sender.ID}] applied initial world snapshot; entering live phase.");
                 netNode.OnClientBecameLive?.Invoke(context.Sender);
                 break;
         }

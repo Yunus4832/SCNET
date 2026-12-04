@@ -23,7 +23,6 @@ public sealed class PickablePackageHandler : PackageHandlerBase<PickablePackage>
         var isServer = context.IsServer;
         if (netNode == null)
         {
-            Log.Information($"Package处理器需要NetNode:{nameof(PickablePackage)}");
             return;
         }
 

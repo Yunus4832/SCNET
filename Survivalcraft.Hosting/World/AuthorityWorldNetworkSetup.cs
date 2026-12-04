@@ -162,7 +162,9 @@ public static class AuthorityWorldNetworkSetup
         }
         catch (Exception ex)
         {
-            Log.Warning($"玩家数据恢复失败，断开连接: guid={client.CharacterId:N}, error={ex.Message}");
+            Log.Warning(
+                $"Failed to restore character data; disconnecting client: guid={client.CharacterId:N}, error={ex.Message}"
+            );
             net.RemoveClient(
                 client,
                 ConnectionMessages.Create("CharacterLoadFailed", "Could not load player data. Please try again later.")

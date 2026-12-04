@@ -237,7 +237,7 @@ public static class ModXmlPatcher
                         out var x
                     ))
                 {
-                    Log.Warning($"重复的参数{x!.Name.LocalName}:{x.Attribute("Name")?.Value}设置");
+                    Log.Warning($"Duplicate parameter override: {x!.Name.LocalName}:{x.Attribute("Name")?.Value}");
                 }
                 else
                 {

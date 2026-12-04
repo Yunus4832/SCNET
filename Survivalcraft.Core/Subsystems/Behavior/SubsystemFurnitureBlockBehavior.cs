@@ -233,7 +233,6 @@ public class SubsystemFurnitureBlockBehavior : SubsystemBlockBehavior
             componentMiner.ComponentCreature.CharacterStats?.FurnitureItemsMade += spawnedItemCount;
         }
 
-        Log.Debug("创建家具：Index" + design.Index);
         return design;
     }
 

@@ -36,7 +36,7 @@ public class BlockEditPackageHandler : PackageHandlerBase<BlockEditPackage>
         var isServer = context.IsServer;
         if (context.Sender == null)
         {
-            Log.Information("出现空玩家打开背包");
+            Log.Warning("Ignored block-edit inventory open request from a missing character.");
             return;
         }
 

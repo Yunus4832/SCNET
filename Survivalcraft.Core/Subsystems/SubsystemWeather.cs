@@ -296,10 +296,6 @@ public class SubsystemWeather : Subsystem, IUpdateable
                 FogRampTime = _random.Float(20f, 40f);
                 FogProgress = 0f;
 
-                Log.Information(
-                    $"雾气信息: 开始时间={FogStartTime}, 结束={FogEndTime},当前时间={_subsystemGameInfo.TotalElapsedGameTime}"
-                );
-
                 if (WorldRuntimeContext.For(Project).IsAuthority)
                 {
                     NetworkSender.Send(

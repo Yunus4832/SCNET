@@ -172,12 +172,12 @@ public class BestiaryScreen : Screen
 
             if (bestiaryCreatureInfo.TextureOverride == "")
             {
-                Log.Debug($"{bestiaryCreatureInfo.DisplayName}的模型纹理贴图为空");
+                Log.Debug($"Bestiary creature '{bestiaryCreatureInfo.DisplayName}' has no model texture.");
             }
 
             if (bestiaryCreatureInfo.ModelName == "")
             {
-                Log.Debug($"{bestiaryCreatureInfo.DisplayName}的模型为空");
+                Log.Debug($"Bestiary creature '{bestiaryCreatureInfo.DisplayName}' has no model.");
             }
 
             if (value3 != null && entitiesValuesDictionary.DatabaseObject.Name.ToLower().Contains("female"))

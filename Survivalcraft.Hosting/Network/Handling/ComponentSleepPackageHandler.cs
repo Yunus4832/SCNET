@@ -14,7 +14,6 @@ public class ComponentSleepPackageHandler : PackageHandlerBase<ComponentSleepPac
         var netNode = context.Node;
         if (netNode == null)
         {
-            Log.Information($"Package处理器需要NetNode:{nameof(ComponentSleepPackage)}");
             return;
         }
 

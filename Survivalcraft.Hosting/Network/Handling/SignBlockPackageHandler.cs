@@ -8,7 +8,6 @@ public sealed class SignBlockPackageHandler : PackageHandlerBase<SignBlockPackag
         var isServer = context.IsServer;
         if (netNode == null)
         {
-            Log.Information($"Package处理器需要NetNode:{nameof(SignBlockPackage)}");
             return;
         }
 

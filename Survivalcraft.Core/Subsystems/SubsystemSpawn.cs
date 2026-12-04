@@ -338,7 +338,7 @@ public class SubsystemSpawn : Subsystem, IUpdateable
         }
         catch (Exception ex)
         {
-            Log.Error($"未能生成实体 \"{data.TemplateName}\". 原因: {ex.Message}");
+            Log.Error($"Failed to spawn entity \"{data.TemplateName}\": {ex.Message}");
         }
     }
 

@@ -194,7 +194,7 @@ public partial class CharacterData : IDisposable
                 }
                 else
                 {
-                    Log.Debug($"准备生成玩家 ID: {CharacterId}");
+                    Log.Debug($"Preparing to spawn character {CharacterId}.");
                     _stateMachine.TransitionTo("PrepareSpawn");
                 }
             },
@@ -229,7 +229,7 @@ public partial class CharacterData : IDisposable
                         else
                         {
                             SpawnPosition = _subsystemTerrain.TerrainContentsGenerator.FindCoarseSpawnPosition();
-                            Log.Debug($"生成出生点{SpawnPosition}");
+                            Log.Debug($"Generated spawn position {SpawnPosition}.");
                             _spawnMode = SpawnMode.InitialIntro;
                         }
 

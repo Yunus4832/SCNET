@@ -191,7 +191,7 @@ public class SettingsUiScreen : Screen
     {
         if (string.IsNullOrEmpty(languageType))
         {
-            Log.Warning("无效的语言类型: " + languageType);
+            Log.Warning($"Invalid language type: {languageType}");
             return;
         }
 

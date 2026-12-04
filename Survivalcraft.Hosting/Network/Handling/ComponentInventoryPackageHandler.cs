@@ -10,7 +10,6 @@ public sealed class ComponentInventoryPackageHandler : PackageHandlerBase<Compon
         var isServer = context.IsServer;
         if (netNode == null)
         {
-            Log.Information($"Package处理器需要NetNode:{nameof(ComponentInventoryPackage)}");
             return;
         }
 
@@ -111,11 +110,15 @@ public sealed class ComponentInventoryPackageHandler : PackageHandlerBase<Compon
                             extra = t.Entity.ValuesDictionary.DatabaseObject.Name;
                         }
 
-                        Log.Debug($"请求错误的箱子ID[{message3.InventoryID}]来自[{inventory.GetType().Name}][{extra}]");
+                        Log.Debug(
+                            $"Invalid inventory ID [{message3.InventoryID}] requested from [{inventory.GetType().Name}][{extra}]."
+                        );
                     }
                     else
                     {
-                        Log.Debug($"客户端请求的错误箱子ID[{message3.InventoryID}]在服务端也不存在");
+                        Log.Debug(
+                            $"Invalid inventory ID [{message3.InventoryID}] requested by client does not exist on server."
+                        );
                     }
                 }
 

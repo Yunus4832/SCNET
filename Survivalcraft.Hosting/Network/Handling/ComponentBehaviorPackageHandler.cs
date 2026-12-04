@@ -10,7 +10,6 @@ public class ComponentBehaviorPackageHandler : PackageHandlerBase<ComponentBehav
         var isServer = context.IsServer;
         if (netNode == null)
         {
-            Log.Information($"Package处理器需要NetNode:{nameof(ComponentBehaviorPackage)}");
             return;
         }
 

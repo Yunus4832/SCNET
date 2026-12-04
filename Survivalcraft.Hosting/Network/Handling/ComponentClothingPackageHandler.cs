@@ -24,7 +24,6 @@ public sealed class ComponentClothingPackageHandler(CharacterSkinStore skins)
         var netNode = context.Node;
         if (netNode == null)
         {
-            Log.Information($"Package处理器需要NetNode:{nameof(ComponentClothingPackage)}");
             return;
         }
 

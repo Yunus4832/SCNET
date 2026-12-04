@@ -169,7 +169,7 @@ public static class GameManager
             SetupNetworkHandlers(project);
             WorldActivity.Track(runtime, null, Dispatcher.InvokeAsync);
 
-            Log.Information("客户端世界已加载");
+            Log.Information("Client world loaded.");
         }
         catch
         {

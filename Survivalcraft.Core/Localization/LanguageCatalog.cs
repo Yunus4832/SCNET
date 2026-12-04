@@ -108,7 +108,7 @@ public sealed class LanguageCatalog
         }
         catch (Exception ex)
         {
-            Log.Error($"加载语言文件时出错: {ex.Message}");
+            Log.Error($"Failed to load language file: {ex.Message}");
         }
     }
 

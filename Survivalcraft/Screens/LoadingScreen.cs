@@ -71,7 +71,7 @@ public class LoadingScreen : Screen
                     Storage.GetSystemPath(ClientApplication.Paths.ContentPackageCache),
                     Log.Information
                 );
-                Log.Information("初始化模组运行时");
+                Log.Information("Initializing mod runtime.");
                 GameEntry.SetModRuntime(
                     GameModRuntime.StartFromPlan(
                         plan,
@@ -88,7 +88,7 @@ public class LoadingScreen : Screen
         AddLoadAction(
             delegate
             {
-                Log.Information("初始化语言资源");
+                Log.Information("Initializing language assets.");
                 ClientApplication.Content.PublishLanguage(
                     CurrentModRuntime.Value!.Content.CreateLanguageCatalog(
                         AppConfigManager.Values.TryGetValue("Language", out var language) ? language : "zh-CN"
@@ -99,7 +99,7 @@ public class LoadingScreen : Screen
         AddLoadAction(
             delegate
             {
-                Log.Information("初始化纹理图集");
+                Log.Information("Initializing texture atlas.");
                 TextureAtlasManager.Initialize();
             }
         );
@@ -108,9 +108,9 @@ public class LoadingScreen : Screen
             {
                 try
                 {
-                    Log.Information("初始化游戏数据库");
+                    Log.Information("Initializing game database.");
                     CurrentModRuntime.Value!.InitializeContentData();
-                    Log.Information("初始化客户端预览");
+                    Log.Information("Initializing client preview.");
                     GameEntry.InitializeClientPreview(CurrentModRuntime.Value!);
                 }
                 catch (Exception e)
