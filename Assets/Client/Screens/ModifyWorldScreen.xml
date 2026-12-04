@@ -25,10 +25,24 @@
                         <UniformSpacingPanelWidget Direction="Horizontal" Margin="0, 3">
                             <LabelWidget Text="[ModifyWorldScreen:2]" HorizontalAlignment="Far"
                                          VerticalAlignment="Center" TextAnchor="Right" Margin="20, 0"/>
-                            <CanvasWidget Size="310, 50" VerticalAlignment="Center" Margin="20, 5">
-                                <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
-                                <LabelWidget Name="Seed" VerticalAlignment="Center" Margin="10, 0"
-                                             Color="128, 128, 128"/>
+                            <CanvasWidget Size="310, 60" VerticalAlignment="Center" Margin="20, 0">
+                                <StackPanelWidget Direction="Horizontal">
+                                    <CanvasWidget Size="Infinity, 50" VerticalAlignment="Center">
+                                        <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
+                                        <CanvasWidget Size="Infinity, Infinity" Margin="10, 0"
+                                                      VerticalAlignment="Center">
+                                            <LabelWidget Name="Seed" HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center" TextAnchor="HorizontalCenter"
+                                                         Color="128, 128, 128" Ellipsis="true" MaxLines="1"/>
+                                        </CanvasWidget>
+                                    </CanvasWidget>
+                                    <BevelledButtonWidget Name="CopySeed" Size="60, 60">
+                                        <RectangleWidget Name="BevelledButton.Image" Size="28, 28"
+                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                         Subtexture="{Textures/Atlas/Copy}" OutlineColor="0, 0, 0, 0"
+                                                         FillColor="255, 255, 255" IsVisible="true"/>
+                                    </BevelledButtonWidget>
+                                </StackPanelWidget>
                             </CanvasWidget>
                         </UniformSpacingPanelWidget>
                         <UniformSpacingPanelWidget Direction="Horizontal" Margin="0, 3">

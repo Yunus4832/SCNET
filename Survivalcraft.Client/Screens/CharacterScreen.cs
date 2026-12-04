@@ -24,9 +24,7 @@ public class CharacterScreen : Screen
 
     private bool _continuingEntry;
 
-    private readonly ClickableWidget _characterSkinSelector;
-
-    private readonly LabelWidget _characterSkinLabel;
+    private readonly ButtonWidget _characterSkinButton;
 
     private readonly CharacterSkinsCache _characterSkinsCache;
 
@@ -53,6 +51,8 @@ public class CharacterScreen : Screen
 
     private readonly ButtonWidget _randomizeNameButton;
 
+    private readonly ButtonWidget _randomizeSkinButton;
+
     private readonly ButtonWidget _characterSexButton;
 
     private readonly ClickableTextRowWidget _characterSexLabel;
@@ -70,8 +70,8 @@ public class CharacterScreen : Screen
         _characterSexLabel = Children.Find<ClickableTextRowWidget>("CharacterSexLabel")!;
         _nameTextBox = Children.Find<TextBoxWidget>("Name")!;
         _randomizeNameButton = Children.Find<ButtonWidget>("RandomizeName")!;
-        _characterSkinLabel = Children.Find<LabelWidget>("CharacterSkinLabel")!;
-        _characterSkinSelector = Children.Find<ClickableWidget>("CharacterSkinSelector")!;
+        _characterSkinButton = Children.Find<ButtonWidget>("CharacterSkinButton")!;
+        _randomizeSkinButton = Children.Find<ButtonWidget>("RandomizeSkin")!;
         _controlsDrawer = Children.Find<SelectionDrawerWidget>("Controls")!;
         _controlsDrawer.ItemTextProvider = item => GetDeviceDisplayName((WidgetInputDevice)item);
         _controlsDrawer.SetItems(_inputDevices.Cast<object>());
@@ -179,7 +179,7 @@ public class CharacterScreen : Screen
             _nameTextBox.Text = _characterData.Name;
         }
 
-        _characterSkinLabel.Text = CharacterSkinsManager.GetDisplayName(_characterData.CharacterSkinName);
+        _characterSkinButton.Text = CharacterSkinsManager.GetDisplayName(_characterData.CharacterSkinName);
         var inputDevice = _inputDevices.FirstOrDefault(id =>
             (id &
              _characterData.Project.FindSubsystem<SubsystemCharacterPresentation>(true)!.Get(_characterData)
@@ -203,13 +203,14 @@ public class CharacterScreen : Screen
             _characterData.RandomizeCharacterSkin();
         }
 
-        if (_characterSkinSelector.IsClicked)
+        if (_randomizeSkinButton.IsClicked)
         {
-            CharacterSkinsManager.UpdateCharacterSkinsList();
-            var items = CharacterSkinsManager.ReadOnlyCharacterSkinsNames.Where(n =>
-                CharacterSkinsManager.GetCharacterSex(n) == _characterData.CharacterSex ||
-                !CharacterSkinsManager.GetCharacterSex(n).HasValue
-            );
+            RandomizeAvailableSkin();
+        }
+
+        if (_characterSkinButton.IsClicked)
+        {
+            var items = GetAvailableSkins();
             var dialog = new ListSelectionDialog(
                 Localization.ClientLanguage.Catalog.Get(_typeName, 1),
                 items,
@@ -382,5 +383,32 @@ public class CharacterScreen : Screen
 
         DialogsManager.Alert(Localization.ClientLanguage.Catalog.Get(_typeName, 12));
         return false;
+    }
+
+    private string[] GetAvailableSkins()
+    {
+        CharacterSkinsManager.UpdateCharacterSkinsList();
+        return CharacterSkinsManager.ReadOnlyCharacterSkinsNames
+            .Where(name =>
+                CharacterSkinsManager.GetCharacterSex(name) == _characterData.CharacterSex ||
+                !CharacterSkinsManager.GetCharacterSex(name).HasValue
+            )
+            .ToArray();
+    }
+
+    private void RandomizeAvailableSkin()
+    {
+        var skins = GetAvailableSkins();
+        if (skins.Length == 0)
+        {
+            return;
+        }
+
+        var alternatives = skins
+            .Where(name => !string.Equals(name, _characterData.CharacterSkinName, StringComparison.Ordinal))
+            .ToArray();
+        var pool = alternatives.Length > 0 ? alternatives : skins;
+        var random = new Random();
+        _characterData.CharacterSkinName = pool[random.Int(0, pool.Length - 1)];
     }
 }

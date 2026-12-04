@@ -54,11 +54,17 @@
                         <LabelWidget Size="170, -1" Text="[CharacterScreen:4]" TextAnchor="Right"
                                      VerticalAlignment="Center"/>
                         <CanvasWidget Size="50, 0"/>
-                        <CanvasWidget Size="330, 50" VerticalAlignment="Center" Margin="0, 5">
-                            <BevelledRectangleWidget Style="{Styles/TextBoxArea}"/>
-                            <LabelWidget Name="CharacterSkinLabel" HorizontalAlignment="Near"
-                                         VerticalAlignment="Center" Margin="5, 0"/>
-                            <ClickableWidget Name="CharacterSkinSelector" SoundName="Audio/UI/ButtonClick"/>
+                        <CanvasWidget Size="330, 60" VerticalAlignment="Center">
+                            <StackPanelWidget Direction="Horizontal">
+                                <BevelledButtonWidget Name="CharacterSkinButton" Style="{Styles/ButtonStyle_310x60}"
+                                                      Size="Infinity, 60" VerticalAlignment="Center"/>
+                                <BevelledButtonWidget Name="RandomizeSkin" Size="60, 60">
+                                    <RectangleWidget Name="BevelledButton.Image" Size="30, 30"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Subtexture="{Textures/Atlas/Dice}" OutlineColor="0, 0, 0, 0"
+                                                     FillColor="255, 255, 255" IsVisible="true"/>
+                                </BevelledButtonWidget>
+                            </StackPanelWidget>
                         </CanvasWidget>
                     </StackPanelWidget>
 

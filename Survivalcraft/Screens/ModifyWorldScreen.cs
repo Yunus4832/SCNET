@@ -47,6 +47,8 @@ public class ModifyWorldScreen : Screen
 
     private readonly ValuesDictionary _originalWorldSettingsData = new();
 
+    private readonly ButtonWidget _copySeedButton;
+
     private readonly LabelWidget _seedLabel;
 
     private readonly ButtonWidget _serverSettingsButton;
@@ -64,6 +66,7 @@ public class ModifyWorldScreen : Screen
         var node = AssetManager.Get<XElement>("Screens/ModifyWorldScreen");
         LoadContents(this, node);
         _nameTextBox = Children.Find<TextBoxWidget>("Name")!;
+        _copySeedButton = Children.Find<ButtonWidget>("CopySeed")!;
         _seedLabel = Children.Find<LabelWidget>("Seed")!;
         _gameModeButton = Children.Find<ButtonWidget>("GameMode")!;
         _modsButton = Children.Find<ButtonWidget>("Mods")!;
@@ -133,6 +136,12 @@ public class ModifyWorldScreen : Screen
         var isNameValid = ClientApplication.Worlds.ValidateWorldName(WorldSettings.Name);
         _nameTextBox.Text = WorldSettings.Name;
         _seedLabel.Text = WorldSettings.Seed;
+        _copySeedButton.IsEnabled = !string.IsNullOrEmpty(WorldSettings.Seed);
+        if (_copySeedButton.IsClicked && !string.IsNullOrEmpty(WorldSettings.Seed))
+        {
+            ClipboardManager.ClipboardString = WorldSettings.Seed;
+        }
+
         _gameModeButton.Text =
             Localization.ClientLanguage.Catalog.Get("GameMode", WorldSettings.GameMode.ToString());
         _gameModeButton.IsEnabled = _changingGameModeAllowed;
