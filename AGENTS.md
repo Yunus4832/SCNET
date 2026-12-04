@@ -48,6 +48,9 @@ exact property names and staged before/after values; omit it when no version pro
 ## C# code quality
 
 For new C# files and declarations, follow the [XML documentation rules](.agents/skills/scnet-code-style/SKILL.md#c-文档注释).
+Write diagnostic log messages (`Log.*` and `ILogger`) in concise English without noisy or dead
+hot-path prints, and keep localized UI/command text in the language catalog; see the
+[logging rules](.agents/skills/scnet-code-style/SKILL.md#日志消息).
 
 Treat `.editorconfig` as authoritative for C# style. Before completing any change that modifies C#,
 use the repository `scnet-code-style` Skill and run
