@@ -55,6 +55,7 @@ public sealed class MessagePanelWidget : CanvasWidget
         Margin = new Vector2(12f, 0f),
         HideText = false,
         PlaceholderText = MultiplayerUiStyle.Text("MessageInputHint"),
+        TextAlignment = WidgetAlignment.Near,
         Size = new Vector2(float.PositiveInfinity, 54f)
     };
 
@@ -145,7 +146,7 @@ public sealed class MessagePanelWidget : CanvasWidget
         _commandRequestId = null;
     }
 
-    public void BeginCommandInput()
+    public void BeginCommandInput(bool focusInput = false)
     {
         if (!EditText.Text.StartsWith('/'))
         {
@@ -153,7 +154,11 @@ public sealed class MessagePanelWidget : CanvasWidget
         }
 
         RefreshCommandSuggestions();
-        SetCommandTextFocus(false);
+        SetCommandTextFocus(focusInput);
+        if (EditText.HasFocus)
+        {
+            EditText.CaretPosition = EditText.Text.Length;
+        }
     }
 
     public void CancelCommandInput()

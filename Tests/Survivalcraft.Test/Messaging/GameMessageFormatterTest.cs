@@ -51,13 +51,21 @@ public class GameMessageFormatterTest : IDisposable
             )
         );
 
-        Assert.Equal("[队][Lily (Account · scnet1qqqqqqqq…)]hello", formatted.PlainText);
+        Assert.Equal("[队][Lily]hello", formatted.PlainText);
         Assert.Collection(
             formatted.Segments,
             segment => Assert.Equal(MessageTextStyle.Team, segment.Style),
             segment => Assert.Equal(MessageTextStyle.Sender, segment.Style),
             segment => Assert.Equal(MessageTextStyle.Normal, segment.Style)
         );
+    }
+
+    [Fact]
+    public void CharacterlessSubjectWithNameUsesSubjectNameWithoutAddress()
+    {
+        var address = new PlayerAddress(IdentityAddress.Encode(new byte[32]));
+        var message = GameMessage.Chat(GameMessageChannel.Global, new MessageSender(address, "Account"), "hello");
+        Assert.Equal("[Account]hello", Game.Localization.ClientLanguage.Formatter.Format(message).PlainText);
     }
 
     [Fact]

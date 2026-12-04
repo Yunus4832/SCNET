@@ -49,13 +49,19 @@ public sealed class GameMessageFormatter(Localization.LocalizedTextResolver reso
         }
     }
 
-    private string SenderLabel(MessageSender sender)
+    private static string SenderLabel(MessageSender sender)
     {
-        var address = sender.SubjectAddress.Value[..14] + "…";
-        var name = string.IsNullOrWhiteSpace(sender.SubjectName) ? address : $"{sender.SubjectName} · {address}";
-        return sender.CharacterId.HasValue && sender.CharacterName.Length > 0
-            ? $"{sender.CharacterName} ({name})"
-            : name;
+        if (sender.CharacterId.HasValue && !string.IsNullOrWhiteSpace(sender.CharacterName))
+        {
+            return sender.CharacterName;
+        }
+
+        if (!string.IsNullOrWhiteSpace(sender.SubjectName))
+        {
+            return sender.SubjectName;
+        }
+
+        return sender.SubjectAddress.Value[..14] + "…";
     }
 
     private void AppendChannelPrefix(

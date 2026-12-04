@@ -318,7 +318,7 @@ public class GameWidget : CanvasWidget
             else
             {
                 OpenMessagePanel(
-                    focusInput: MessageHistoryOverlay != null,
+                    focusInput: true,
                     commandInput: MessageHistoryOverlay == null
                 );
             }
@@ -339,11 +339,12 @@ public class GameWidget : CanvasWidget
             }
             else if (!MessagePanel.EditText.HasFocus)
             {
-                OpenMessagePanel(false, true);
+                OpenMessagePanel(true, true);
                 Input.Clear();
             }
         }
 
+        modalPanel = CharacterData.ComponentCharacter?.Entity.FindComponent<ComponentGui>(true)!.ModalPanelWidget;
         if (MessagePanel != null && modalPanel != MessagePanel)
         {
             MessagePanel.EditText.HasFocus = false;
@@ -467,7 +468,7 @@ public class GameWidget : CanvasWidget
         MessagePanel.EditText.HasFocus = false;
         if (commandInput)
         {
-            MessagePanel.BeginCommandInput();
+            MessagePanel.BeginCommandInput(focusInput);
         }
         else if (focusInput)
         {
